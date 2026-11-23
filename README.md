@@ -45,7 +45,7 @@ Aspire supplies local service connection strings and dependencies. For standalon
 The AppHost can generate a Helm chart and Kubernetes manifests:
 
 ```powershell
-aspire publish --apphost URLShortener.AppHost\URLShortener.AppHost.csproj --output-path .\artifacts\kubernetes
+aspire publish --output-path .\publish\artifacts\kubernetes
 ```
 
 Set the generated chart's image parameters to images available to the cluster, provide the public hostname and TLS secret, and supply secrets through the deployment platform rather than committing them. SQL Server and Redis use persistent volume claims; configure storage capacity/class to suit the target cluster. For production, use a managed or production-grade Kafka deployment and point the services at its bootstrap address. Configure the ingress controller to terminate TLS and provide HTTP/2 and HTTP/3 support as required by the deployment.

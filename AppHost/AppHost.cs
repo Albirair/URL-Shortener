@@ -3,7 +3,7 @@ using Microsoft.Extensions.Hosting;
 var builder = DistributedApplication.CreateBuilder(args);
 
 var sql = builder.AddSqlServer("sql")
-    .WithImageTag("2025-latest")
+    .WithImageTag("2025-CU9-GDR1-ubuntu-24.04")
     .WithDataVolume("sql-data")
     .WithLifetime(ContainerLifetime.Persistent);
 var identityDatabase = sql.AddDatabase("identity");
@@ -30,18 +30,18 @@ var emailSmtpHost = builder.AddParameter("email-smtp-host",
     builder.Environment.IsDevelopment() ? "localhost" : "smtp.example.com");
 var emailSmtpPort = builder.AddParameter("email-smtp-port",
     builder.Environment.IsDevelopment() ? "1025" : "587");
-var emailSmtpUsername = builder.AddParameter("email-smtp-username", string.Empty, secret: true);
-var emailSmtpPassword = builder.AddParameter("email-smtp-password", string.Empty, secret: true);
+var emailSmtpUsername = builder.AddParameter("email-smtp-username", "user@example.com", secret: true);
+var emailSmtpPassword = builder.AddParameter("email-smtp-password", "password", secret: true);
 var emailSmtpEnableSsl = builder.AddParameter("email-smtp-enable-ssl",
     builder.Environment.IsDevelopment() ? "false" : "true");
 if (builder.Environment.IsDevelopment())
 {
-    builder.AddContainer("mailcatcher", "sj26/mailcatcher:latest")
+    builder.AddContainer("mailcatcher", "sj26/mailcatcher:v0.11.0")
         .WithEndpoint(port: 1025, targetPort: 1025, name: "smtp")
         .WithHttpEndpoint(port: 1080, targetPort: 1080, name: "web");
 }
 
-var management = builder.AddDotnetProject("management", "../URLShortener.Management/URLShortener.Management.csproj")
+var management = builder.AddDotnetProject("management", "../Management/Management.csproj")
     .WithReference(managementDatabase, "management")
     .WithReference(kafka)
     .WithEnvironment("ShortUrl__BaseAddress", shortUrlBaseAddress)
@@ -51,7 +51,7 @@ var management = builder.AddDotnetProject("management", "../URLShortener.Managem
     .WithHttpsEndpoint(port: 5501, targetPort: 8443, name: "https")
     .WithHttpHealthCheck("/health");
 
-var redirection = builder.AddDotnetProject("redirection", "../URLShortener.Redirection/URLShortener.Redirection.csproj")
+var redirection = builder.AddDotnetProject("redirection", "../Redirection/Redirection.csproj")
     .WithReference(redirectionDatabase, "redirection")
     .WithReference(redis)
     .WithReference(kafka)
@@ -76,7 +76,7 @@ var web = builder.AddDotnetProject("web", "../URLShortener.Web/URLShortener.Web/
     .WithHttpsEndpoint(port: 5503, targetPort: 8443, name: "https")
     .WithHttpHealthCheck("/health");
 
-var gateway = builder.AddDotnetProject("gateway", "../URLShortener.Gateway/URLShortener.Gateway.csproj")
+var gateway = builder.AddDotnetProject("gateway", "../Gateway/Gateway.csproj")
     .WithReference(redis)
     .WithReference(management)
     .WithReference(redirection)

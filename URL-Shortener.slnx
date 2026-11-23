@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/URLShortener.Web/">
+    <Project Path="URLShortener.Web/URLShortener.Web.Client/URLShortener.Web.Client.csproj" />
+    <Project Path="URLShortener.Web/URLShortener.Web/URLShortener.Web.csproj" />
+  </Folder>
+  <Project Path="AppHost/AppHost.csproj" />
+  <Project Path="Contracts.Tests/Contracts.Tests.csproj" />
+  <Project Path="Contracts/Contracts.csproj" />
+  <Project Path="Gateway/Gateway.csproj" />
+  <Project Path="Management/Management.csproj" />
+  <Project Path="Redirection/Redirection.csproj" />
+  <Project Path="ServiceDefaults/ServiceDefaults.csproj" />
+</Solution>
