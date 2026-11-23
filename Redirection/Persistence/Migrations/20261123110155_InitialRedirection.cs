@@ -49,7 +49,6 @@ namespace URLShortener.Redirection.Persistence.Migrations
                 {
                     table.PrimaryKey("PK_UrlMappings", x => x.UrlId);
                     table.CheckConstraint("CK_UrlMappings_Code_Length", "LEN([ShortCode]) = 8");
-                    table.CheckConstraint("CK_UrlMappings_OriginalUrl_Http", "([OriginalUrl] LIKE N'http://%' OR [OriginalUrl] LIKE N'https://%') AND [OriginalUrl] NOT LIKE N'% %'");
                 });
 
             migrationBuilder.CreateTable(

@@ -87,8 +87,6 @@ namespace URLShortener.Redirection.Persistence.Migrations
                     b.ToTable("UrlMappings", null, t =>
                         {
                             t.HasCheckConstraint("CK_UrlMappings_Code_Length", "LEN([ShortCode]) = 8");
-
-                            t.HasCheckConstraint("CK_UrlMappings_OriginalUrl_Http", "(LOWER([OriginalUrl]) LIKE N'http://[!-~]%' OR LOWER([OriginalUrl]) LIKE N'https://[!-~]%') AND [OriginalUrl] COLLATE Latin1_General_100_BIN2 NOT LIKE N'%[^!-~]%'");
                         });
                 });
 

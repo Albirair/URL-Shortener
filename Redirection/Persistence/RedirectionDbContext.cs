@@ -16,8 +16,6 @@ public sealed class RedirectionDbContext(DbContextOptions<RedirectionDbContext> 
         mappings.ToTable("UrlMappings", table =>
         {
             table.HasCheckConstraint("CK_UrlMappings_Code_Length", "LEN([ShortCode]) = 8");
-            table.HasCheckConstraint("CK_UrlMappings_OriginalUrl_Http",
-                "(LOWER([OriginalUrl]) LIKE N'http://[!-~]%' OR LOWER([OriginalUrl]) LIKE N'https://[!-~]%') AND [OriginalUrl] COLLATE Latin1_General_100_BIN2 NOT LIKE N'%[^!-~]%'");
         });
         mappings.Property(item => item.UrlId).ValueGeneratedNever();
         mappings.Property(item => item.ShortCode).HasColumnType("char(8)").UseCollation("Latin1_General_100_BIN2").IsRequired();
