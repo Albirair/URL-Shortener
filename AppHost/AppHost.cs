@@ -15,6 +15,14 @@ var redis = builder.AddRedis("redis")
     .WithLifetime(ContainerLifetime.Persistent);
 var kafka = builder.AddKafka("kafka")
     .WithLifetime(ContainerLifetime.Persistent);
+kafka.WithEnvironment(context =>
+{
+    // Override the default localhost listener with 127.0.0.1
+    // Note: Aspire's confluent-local image uses PLAINTEXT for internal (29092) and PLAINTEXT_HOST for external
+    var port = kafka.Resource.PrimaryEndpoint.Port;
+    context.EnvironmentVariables["KAFKA_ADVERTISED_LISTENERS"] =
+        $"PLAINTEXT://127.0.0.1:29092,PLAINTEXT_HOST://127.0.0.1:{port}";
+});
 var kubernetes = builder.AddKubernetesEnvironment("k8s");
 var sqlStorage = kubernetes.AddPersistentVolume("sql-data")
     .WithCapacity(builder.AddParameter("sql-storage-capacity", "20Gi"));
@@ -44,6 +52,8 @@ if (builder.Environment.IsDevelopment())
 var management = builder.AddDotnetProject("management", "../Management/Management.csproj")
     .WithReference(managementDatabase, "management")
     .WithReference(kafka)
+    .WithEnvironment("ConnectionStrings__kafka", () => $"127.0.0.1:{kafka.Resource.PrimaryEndpoint.Port}")
+    .WithEnvironment("KAFKA_HOST", "127.0.0.1")
     .WithEnvironment("ShortUrl__BaseAddress", shortUrlBaseAddress)
     .WaitFor(managementDatabase)
     .WaitFor(kafka)
@@ -55,6 +65,8 @@ var redirection = builder.AddDotnetProject("redirection", "../Redirection/Redire
     .WithReference(redirectionDatabase, "redirection")
     .WithReference(redis)
     .WithReference(kafka)
+    .WithEnvironment("ConnectionStrings__kafka", () => $"127.0.0.1:{kafka.Resource.PrimaryEndpoint.Port}")
+    .WithEnvironment("KAFKA_HOST", "127.0.0.1")
     .WaitFor(redirectionDatabase)
     .WaitFor(redis)
     .WaitFor(kafka)
