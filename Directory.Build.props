@@ -8,8 +8,8 @@
     <Authors>Musab Albirair</Authors>
     <AuthorEmail>musabalbirair@gmail.com</AuthorEmail>
     <Company>Musab Albirair</Company>
-    <PackageProjectUrl>https://github.com/musabalbirair</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/musabalbirair</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/Albirair/URL-Shortener</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Albirair/URL-Shortener</RepositoryUrl>
     <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
     <Copyright>Copyright (c) Musab Albirair</Copyright>
   </PropertyGroup>
