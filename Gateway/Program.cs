@@ -49,7 +49,6 @@ builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme)
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("authenticated", policy => policy.RequireAuthenticatedUser());
-    options.AddPolicy("anonymous", policy => policy.RequireAssertion(_ => true));
 });
 builder.Services.Configure<RouteOptions>(options =>
     options.ConstraintMap["shortcode"] = typeof(ShortCodeRouteConstraint));
