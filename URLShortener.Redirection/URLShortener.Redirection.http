@@ -1,0 +1,6 @@
+@URLShortener.Redirection_HostAddress = http://localhost:5270
+
+GET {{URLShortener.Redirection_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

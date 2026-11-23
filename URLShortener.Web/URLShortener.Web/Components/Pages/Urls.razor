@@ -1,0 +1,73 @@
+@page "/urls"
+@attribute [Authorize]
+@attribute [ExcludeFromInteractiveRouting]
+@inject IHttpClientFactory HttpClientFactory
+@inject IdentityRedirectManager RedirectManager
+
+<PageTitle>Your URLs</PageTitle>
+
+<h1>Your shortened URLs</h1>
+<p><a class="btn btn-primary" href="/urls/create">Shorten a URL</a></p>
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger" role="alert">@errorMessage</div>
+}
+else if (urls is null)
+{
+    <p>Loading URLs...</p>
+}
+else if (urls.Count == 0)
+{
+    <p>You have not shortened any URLs yet.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Short URL</th>
+                <th>Original URL</th>
+                <th>Visits</th>
+                <th>Created</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var url in urls)
+            {
+                <tr>
+                    <td><a href="@url.ShortUrl" target="_blank" rel="noopener noreferrer">@url.ShortUrl</a></td>
+                    <td><a href="@($"/urls/{url.Id}")">@url.OriginalUrl</a></td>
+                    <td>@url.Visits</td>
+                    <td>@url.CreatedUtc.ToLocalTime().ToString("g")</td>
+                    <td><a class="btn btn-sm btn-outline-danger" href="@($"/urls/{url.Id}")">Details / delete</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<UrlDetailsResponse>? urls;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        using var client = HttpClientFactory.CreateClient("gateway");
+        using var response = await client.GetAsync("/api/urls");
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            RedirectManager.RedirectTo("/Account/Login?returnUrl=%2Furls");
+            return;
+        }
+
+        if (!response.IsSuccessStatusCode)
+        {
+            errorMessage = $"Could not load URLs (HTTP {(int)response.StatusCode}).";
+            return;
+        }
+
+        urls = await response.Content.ReadFromJsonAsync<List<UrlDetailsResponse>>();
+    }
+}
