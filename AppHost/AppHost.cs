@@ -47,8 +47,8 @@ var management = builder.AddDotnetProject("management", "../Management/Managemen
     .WithEnvironment("ShortUrl__BaseAddress", shortUrlBaseAddress)
     .WaitFor(managementDatabase)
     .WaitFor(kafka)
-    .WithHttpEndpoint(port: 5001, targetPort: 8080, name: "http")
-    .WithHttpsEndpoint(port: 5501, targetPort: 8443, name: "https")
+    .WithHttpEndpoint(port: 5001, targetPort: 8001, name: "http")
+    .WithHttpsEndpoint(port: 5501, targetPort: 8501, name: "https")
     .WithHttpHealthCheck("/health");
 
 var redirection = builder.AddDotnetProject("redirection", "../Redirection/Redirection.csproj")
@@ -58,8 +58,8 @@ var redirection = builder.AddDotnetProject("redirection", "../Redirection/Redire
     .WaitFor(redirectionDatabase)
     .WaitFor(redis)
     .WaitFor(kafka)
-    .WithHttpEndpoint(port: 5002, targetPort: 8080, name: "http")
-    .WithHttpsEndpoint(port: 5502, targetPort: 8443, name: "https")
+    .WithHttpEndpoint(port: 5002, targetPort: 8002, name: "http")
+    .WithHttpsEndpoint(port: 5502, targetPort: 8502, name: "https")
     .WithHttpHealthCheck("/health");
 
 var web = builder.AddDotnetProject("web", "../URLShortener.Web/URLShortener.Web/URLShortener.Web.csproj")
@@ -72,8 +72,8 @@ var web = builder.AddDotnetProject("web", "../URLShortener.Web/URLShortener.Web/
     .WithEnvironment("Email__Smtp__EnableSsl", emailSmtpEnableSsl)
     .WaitFor(identityDatabase)
     .WaitFor(redis)
-    .WithHttpEndpoint(port: 5003, targetPort: 8080, name: "http")
-    .WithHttpsEndpoint(port: 5503, targetPort: 8443, name: "https")
+    .WithHttpEndpoint(port: 5003, targetPort: 8003, name: "http")
+    .WithHttpsEndpoint(port: 5503, targetPort: 8503, name: "https")
     .WithHttpHealthCheck("/health");
 
 var gateway = builder.AddDotnetProject("gateway", "../Gateway/Gateway.csproj")
@@ -88,7 +88,7 @@ var gateway = builder.AddDotnetProject("gateway", "../Gateway/Gateway.csproj")
     .WaitFor(management)
     .WaitFor(redirection)
     .WaitFor(web)
-    .WithHttpEndpoint(port: 5000, targetPort: 8080, name: "http")
+    .WithHttpEndpoint(port: 5000, targetPort: 8000, name: "http")
     .WithHttpsEndpoint(port: 5443, targetPort: 8443, name: "https")
     .WithExternalHttpEndpoints()
     .WithHttpHealthCheck("/health");
