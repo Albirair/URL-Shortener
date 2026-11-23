@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 
@@ -8,9 +9,16 @@ public sealed class ApplicationDbContextFactory : IDesignTimeDbContextFactory<Ap
 {
     public ApplicationDbContext CreateDbContext(string[] args)
     {
-        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseSqlServer("Server=localhost;Database=UrlShortenerIdentity;Trusted_Connection=True;TrustServerCertificate=True")
-            .Options;
-        return new ApplicationDbContext(options);
+        ServiceCollection services = new();
+        services.AddDbContext<ApplicationDbContext>(options =>
+            options.UseSqlServer("Server=localhost;Database=UrlShortenerIdentity;Trusted_Connection=True;TrustServerCertificate=True"));
+        services.AddIdentityCore<ApplicationUser>(options =>
+        {
+            options.SignIn.RequireConfirmedAccount = true;
+            options.Stores.SchemaVersion = IdentitySchemaVersions.Version3;
+            options.User.RequireUniqueEmail = true;
+        })
+        .AddEntityFrameworkStores<ApplicationDbContext>();
+        return services.BuildServiceProvider().GetRequiredService<ApplicationDbContext>();
     }
 }
