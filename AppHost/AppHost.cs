@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Hosting;
-
+using Confluent.Kafka;
+using Confluent.Kafka.Admin;
 var builder = DistributedApplication.CreateBuilder(args);
 
 var sql = builder.AddSqlServer("sql")
@@ -14,7 +15,43 @@ var redis = builder.AddRedis("redis")
     .WithDataVolume("redis-data")
     .WithLifetime(ContainerLifetime.Persistent);
 var kafka = builder.AddKafka("kafka")
-    .WithLifetime(ContainerLifetime.Persistent);
+    .WithLifetime(ContainerLifetime.Persistent)
+    .OnResourceReady(async (resource, _, cancellationToken) =>
+    {
+        var connectionString = await resource.ConnectionStringExpression.GetValueAsync(cancellationToken);
+        using var adminClient = new AdminClientBuilder(new AdminClientConfig
+        {
+            BootstrapServers = connectionString
+        }).Build();
+        try
+        {
+            await adminClient.CreateTopicsAsync(
+            [
+                new()
+            {
+                Name = "urls-visited",
+                NumPartitions = 8,
+                ReplicationFactor = 1
+            },
+            new()
+            {
+                Name = "urls-created",
+                NumPartitions = 8,
+                ReplicationFactor = 1
+            },
+            new()
+            {
+                Name = "urls-deleted",
+                NumPartitions = 8,
+                ReplicationFactor = 1
+            }
+            ]);
+        }
+        catch (CreateTopicsException ex) when (ex.Results.All(r => r.Error.Code == ErrorCode.TopicAlreadyExists))
+        {
+            // Topic already exists (e.g., when using a persistent volume)
+        }
+    });
 kafka.WithEnvironment(context =>
 {
     // Override the default localhost listener with 127.0.0.1
