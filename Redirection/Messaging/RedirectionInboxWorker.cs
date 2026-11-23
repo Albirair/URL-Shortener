@@ -16,9 +16,6 @@ internal sealed class RedirectionInboxWorker(IServiceScopeFactory scopeFactory, 
         {
             BootstrapServers = configuration["Kafka:BootstrapServers"] ?? configuration.GetConnectionString("kafka") ?? "localhost:9092",
             GroupId = configuration["Messaging:RedirectionConsumerGroup"] ?? "redirection-events-v1",
-            AutoOffsetReset = AutoOffsetReset.Earliest,
-            EnableAutoCommit = false,
-            EnableAutoOffsetStore = false
         };
         var createdTopic = configuration["Messaging:CreatedTopic"] ?? "urls-created";
         var deletedTopic = configuration["Messaging:DeletedTopic"] ?? "urls-deleted";

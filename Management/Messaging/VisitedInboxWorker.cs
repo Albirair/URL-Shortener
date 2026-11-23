@@ -15,9 +15,6 @@ internal sealed class VisitedInboxWorker(IServiceScopeFactory scopeFactory, ICon
         {
             BootstrapServers = configuration["Kafka:BootstrapServers"] ?? configuration.GetConnectionString("kafka") ?? "localhost:9092",
             GroupId = configuration["Messaging:VisitedConsumerGroup"] ?? "management-visited-v1",
-            AutoOffsetReset = AutoOffsetReset.Earliest,
-            EnableAutoCommit = false,
-            EnableAutoOffsetStore = false
         };
         var topic = configuration["Messaging:VisitedTopic"] ?? "urls-visited";
 
