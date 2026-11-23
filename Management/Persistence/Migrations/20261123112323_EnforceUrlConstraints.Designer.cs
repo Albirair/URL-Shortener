@@ -149,9 +149,6 @@ namespace URLShortener.Management.Persistence.Migrations
                     b.ToTable("Urls", null, t =>
                         {
                             t.HasCheckConstraint("CK_Urls_Id_Capacity", "[Id] >= 0 AND [Id] < 281474976710656");
-
-                            t.HasCheckConstraint("CK_Urls_OriginalUrl_Http", "(LOWER([OriginalUrl]) LIKE N'http://[!-~]%' OR LOWER([OriginalUrl]) LIKE N'https://[!-~]%') AND [OriginalUrl] COLLATE Latin1_General_100_BIN2 NOT LIKE N'%[^!-~]%'");
-
                             t.HasCheckConstraint("CK_Urls_VisitCount_NonNegative", "[VisitCount] >= 0");
                         });
                 });

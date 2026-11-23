@@ -17,8 +17,6 @@ public sealed class ManagementDbContext(DbContextOptions<ManagementDbContext> op
         urls.ToTable("Urls", table =>
         {
             table.HasCheckConstraint("CK_Urls_Id_Capacity", "[Id] >= 0 AND [Id] < 281474976710656");
-            table.HasCheckConstraint("CK_Urls_OriginalUrl_Http",
-                "(LOWER([OriginalUrl]) LIKE N'http://[!-~]%' OR LOWER([OriginalUrl]) LIKE N'https://[!-~]%') AND [OriginalUrl] COLLATE Latin1_General_100_BIN2 NOT LIKE N'%[^!-~]%'");
             table.HasCheckConstraint("CK_Urls_VisitCount_NonNegative", "[VisitCount] >= 0");
         });
         urls.Property(url => url.Id).UseIdentityColumn(seed: 0, increment: 1);

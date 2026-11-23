@@ -73,7 +73,6 @@ namespace URLShortener.Management.Persistence.Migrations
                 {
                     table.PrimaryKey("PK_Urls", x => x.Id);
                     table.CheckConstraint("CK_Urls_Id_Capacity", "[Id] >= 0 AND [Id] < 281474976710656");
-                    table.CheckConstraint("CK_Urls_OriginalUrl_Http", "([OriginalUrl] LIKE N'http://%' OR [OriginalUrl] LIKE N'https://%') AND [OriginalUrl] NOT LIKE N'% %'");
                     table.CheckConstraint("CK_Urls_VisitCount_NonNegative", "[VisitCount] >= 0");
                 });
 
