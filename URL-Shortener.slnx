@@ -6,5 +6,5 @@
   <Project Path="Management/Management.csproj" />
   <Project Path="Redirection/Redirection.csproj" />
   <Project Path="ServiceDefaults/ServiceDefaults.csproj" />
-  <Project Path="URLShortener.Web/URLShortener.Web/URLShortener.Web.csproj" />
+  <Project Path="WebApp/WebApp.csproj" />
 </Solution>

@@ -111,7 +111,7 @@ var redirection = builder.AddDotnetProject("redirection", "../Redirection/Redire
     .WithHttpsEndpoint(port: 5502, targetPort: 8502, name: "https")
     .WithHttpHealthCheck("/health");
 
-var web = builder.AddDotnetProject("web", "../URLShortener.Web/URLShortener.Web/URLShortener.Web.csproj")
+var web = builder.AddDotnetProject("web", "../WebApp/WebApp.csproj")
     .WithReference(identityDatabase)
     .WithReference(redis)
     .WithEnvironment("Email__Smtp__Host", emailSmtpHost)
