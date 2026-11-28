@@ -94,14 +94,17 @@ public sealed class ValidHttpUrlAttribute : ValidationAttribute
 public static class ShortCodeCodec
 {
     /// <summary>The URL-safe alphabet used by short codes.</summary>
-    public const string Alphabet = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_";
-
+    internal const string Alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_";
+    /// <summary>The offset of the first digit in the alphabet.</summary>
+    internal const int DigitsOffset = 0;
+    /// <summary>The offset of the first uppercase letter in the alphabet.</summary>
+    internal const int UppercaseOffset = 10;
+    /// <summary>The offset of the first lowercase letter in the alphabet.</summary>
+    internal const int LowercaseOffset = 36;
     /// <summary>The maximum number of characters in a short code.</summary>
-    public const int Capacity = 8;
-
+    internal const int Capacity = 8;
     /// <summary>The number of representable short codes.</summary>
-    public const long CapacityLimit = 281_474_976_710_656;
-
+    internal const long CapacityLimit = 281_474_976_710_656;
     /// <summary>Encodes a non-negative URL identifier as an eight-character short code.</summary>
     public static string Encode(long id)
     {
@@ -109,40 +112,41 @@ public static class ShortCodeCodec
         {
             throw new ArgumentOutOfRangeException(nameof(id), id, "The identifier cannot be represented by an eight-character code.");
         }
-
         Span<char> code = stackalloc char[Capacity];
-        var value = (ulong)id;
-
         for (var index = Capacity - 1; index >= 0; index--)
         {
-            code[index] = Alphabet[(int)(value & 63)];
-            value >>= 6;
+            code[index] = Alphabet[(int)(id & 63)];
+            id >>>= 6;
         }
-
         return new string(code);
     }
-
     /// <summary>Decodes a valid eight-character short code to its management identifier.</summary>
     public static bool TryDecode(ReadOnlySpan<char> code, out long id)
     {
-        id = 0;
         if (code.Length != Capacity)
         {
+            id = -1;
             return false;
         }
-
+        id = 0;
         foreach (var character in code)
         {
-            var digit = Alphabet.IndexOf(character);
+            int digit = character switch
+            {
+                >= '0' and <= '9' => DigitsOffset + (character - '0'),
+                >= 'A' and <= 'Z' => UppercaseOffset + (character - 'A'),
+                >= 'a' and <= 'z' => LowercaseOffset + (character - 'a'),
+                '-' => 62,
+                '_' => 63,
+                _ => -1
+            };
             if (digit < 0)
             {
-                id = 0;
+                id = -1;
                 return false;
             }
-
-            id = (id << 6) | (uint)digit;
+            id = (id << 6) | (long)digit;
         }
-
         return true;
     }
 }
