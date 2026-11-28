@@ -6,7 +6,6 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using StackExchange.Redis;
 using URLShortener.Gateway;
-using Yarp.ReverseProxy.ServiceDiscovery;
 using Yarp.ReverseProxy.Transforms;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -53,8 +52,8 @@ builder.Services.AddAuthorization(options =>
 builder.Services.Configure<RouteOptions>(options =>
     options.ConstraintMap["shortcode"] = typeof(ShortCodeRouteConstraint));
 
-var permitLimit = Math.Max(1, builder.Configuration.GetValue("Gateway:RateLimit:PermitLimit", 120));
-var windowSeconds = Math.Max(1, builder.Configuration.GetValue("Gateway:RateLimit:WindowSeconds", 60));
+var permitLimit = builder.Configuration.GetValue("Gateway:RateLimit:PermitLimit", 120);
+var windowSeconds = builder.Configuration.GetValue("Gateway:RateLimit:WindowSeconds", 60);
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -76,7 +75,7 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"))
     .AddDnsDestinationResolver(options =>
-        options.RefreshPeriod = TimeSpan.FromSeconds(Math.Max(1, builder.Configuration.GetValue("Gateway:ServiceDiscovery:RefreshSeconds", 30))))
+        options.RefreshPeriod = TimeSpan.FromSeconds(builder.Configuration.GetValue("Gateway:ServiceDiscovery:RefreshSeconds", 30)))
     .AddTransforms(transformBuilder =>
     {
         transformBuilder.AddRequestTransform(transformContext =>

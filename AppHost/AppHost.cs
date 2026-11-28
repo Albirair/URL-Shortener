@@ -111,9 +111,24 @@ var redirection = builder.AddDotnetProject("redirection", "../Redirection/Redire
     .WithHttpsEndpoint(port: 5502, targetPort: 8502, name: "https")
     .WithHttpHealthCheck("/health");
 
+var gateway = builder.AddDotnetProject("gateway", "../Gateway/Gateway.csproj")
+    .WithReference(redis)
+    .WithReference(management)
+    .WithReference(redirection)
+    .WithEnvironment("ReverseProxy__Clusters__management__Destinations__management__Address", management.GetEndpoint("http"))
+    .WithEnvironment("ReverseProxy__Clusters__redirection__Destinations__redirection__Address", redirection.GetEndpoint("http"))
+    .WaitFor(redis)
+    .WaitFor(management)
+    .WaitFor(redirection)
+    .WithHttpEndpoint(port: 5000, targetPort: 8000, name: "http")
+    .WithHttpsEndpoint(port: 5443, targetPort: 8443, name: "https")
+    .WithExternalHttpEndpoints()
+    .WithHttpHealthCheck("/health");
+
 var web = builder.AddDotnetProject("web", "../WebApp/WebApp.csproj")
     .WithReference(identityDatabase)
     .WithReference(redis)
+    .WithReference(gateway)
     .WithEnvironment("Email__Smtp__Host", emailSmtpHost)
     .WithEnvironment("Email__Smtp__Port", emailSmtpPort)
     .WithEnvironment("Email__Smtp__Username", emailSmtpUsername)
@@ -121,25 +136,9 @@ var web = builder.AddDotnetProject("web", "../WebApp/WebApp.csproj")
     .WithEnvironment("Email__Smtp__EnableSsl", emailSmtpEnableSsl)
     .WaitFor(identityDatabase)
     .WaitFor(redis)
+    .WaitFor(gateway)
     .WithHttpEndpoint(port: 5003, targetPort: 8003, name: "http")
     .WithHttpsEndpoint(port: 5503, targetPort: 8503, name: "https")
-    .WithHttpHealthCheck("/health");
-
-var gateway = builder.AddDotnetProject("gateway", "../Gateway/Gateway.csproj")
-    .WithReference(redis)
-    .WithReference(management)
-    .WithReference(redirection)
-    .WithReference(web)
-    .WithEnvironment("ReverseProxy__Clusters__management__Destinations__management__Address", management.GetEndpoint("http"))
-    .WithEnvironment("ReverseProxy__Clusters__redirection__Destinations__redirection__Address", redirection.GetEndpoint("http"))
-    .WithEnvironment("ReverseProxy__Clusters__web__Destinations__web__Address", web.GetEndpoint("http"))
-    .WaitFor(redis)
-    .WaitFor(management)
-    .WaitFor(redirection)
-    .WaitFor(web)
-    .WithHttpEndpoint(port: 5000, targetPort: 8000, name: "http")
-    .WithHttpsEndpoint(port: 5443, targetPort: 8443, name: "https")
-    .WithExternalHttpEndpoints()
     .WithHttpHealthCheck("/health");
 
 web.WithEnvironment("Gateway__BaseAddress", gateway.GetEndpoint("http"));
