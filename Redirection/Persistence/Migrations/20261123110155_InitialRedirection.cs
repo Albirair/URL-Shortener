@@ -41,13 +41,12 @@ namespace URLShortener.Redirection.Persistence.Migrations
                 name: "UrlMappings",
                 columns: table => new
                 {
-                    UrlId = table.Column<long>(type: "bigint", nullable: false),
                     ShortCode = table.Column<string>(type: "char(8)", maxLength: 8, nullable: false, collation: "Latin1_General_100_BIN2"),
                     OriginalUrl = table.Column<string>(type: "nvarchar(2048)", maxLength: 2048, nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_UrlMappings", x => x.UrlId);
+                    table.PrimaryKey("PK_UrlMappings", x => x.ShortCode);
                     table.CheckConstraint("CK_UrlMappings_Code_Length", "LEN([ShortCode]) = 8");
                 });
 
@@ -74,12 +73,6 @@ namespace URLShortener.Redirection.Persistence.Migrations
                 name: "IX_DeletedInbox_UrlId",
                 table: "DeletedInbox",
                 column: "UrlId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_UrlMappings_ShortCode",
-                table: "UrlMappings",
-                column: "ShortCode",
-                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_VisitedOutbox_PublishedUtc",

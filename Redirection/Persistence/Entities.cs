@@ -8,17 +8,13 @@ public sealed class ShortUrlMapping
 {
     private ShortUrlMapping() { }
 
-    public ShortUrlMapping(long urlId, string shortCode, string originalUrl)
+    public ShortUrlMapping(string shortCode, string originalUrl)
     {
-        UrlId = urlId;
         ShortCode = shortCode;
         OriginalUrl = originalUrl;
     }
 
     [Key]
-    [DatabaseGenerated(DatabaseGeneratedOption.None)]
-    public long UrlId { get; private set; }
-
     [Required, StringLength(8)]
     public string ShortCode { get; private set; } = string.Empty;
 

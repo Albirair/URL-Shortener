@@ -81,11 +81,11 @@ internal sealed class RedirectionInboxWorker(IServiceScopeFactory scopeFactory, 
         var wasDeleted = await db.DeletedInbox.AnyAsync(item => item.UrlId == integrationEvent.Id, cancellationToken);
         if (!wasDeleted)
         {
-            var existing = await db.Mappings.SingleOrDefaultAsync(item => item.UrlId == integrationEvent.Id, cancellationToken);
+            string encodedUrlId = ShortCodeCodec.Encode(integrationEvent.Id);
+            var existing = await db.Mappings.SingleOrDefaultAsync(item => item.ShortCode == encodedUrlId, cancellationToken);
             if (existing is null)
             {
-                db.Mappings.Add(new ShortUrlMapping(
-                    integrationEvent.Id, ShortCodeCodec.Encode(integrationEvent.Id), integrationEvent.OriginalUrl));
+                db.Mappings.Add(new ShortUrlMapping(encodedUrlId, integrationEvent.OriginalUrl));
             }
         }
 
@@ -100,8 +100,8 @@ internal sealed class RedirectionInboxWorker(IServiceScopeFactory scopeFactory, 
         {
             db.DeletedInbox.Add(new DeletedInboxRecord(integrationEvent.EventId, integrationEvent.Id));
         }
-
-        var mapping = await db.Mappings.SingleOrDefaultAsync(item => item.UrlId == integrationEvent.Id, cancellationToken);
+        string encodedUrlId = ShortCodeCodec.Encode(integrationEvent.Id);
+        var mapping = await db.Mappings.SingleOrDefaultAsync(item => item.ShortCode == encodedUrlId, cancellationToken);
         if (mapping is not null)
         {
             db.Mappings.Remove(mapping);

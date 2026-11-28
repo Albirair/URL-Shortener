@@ -65,24 +65,17 @@ namespace URLShortener.Redirection.Persistence.Migrations
 
             modelBuilder.Entity("URLShortener.Redirection.Persistence.ShortUrlMapping", b =>
                 {
-                    b.Property<long>("UrlId")
-                        .HasColumnType("bigint");
+                    b.Property<string>("ShortCode")
+                        .HasMaxLength(8)
+                        .HasColumnType("char(8)")
+                        .UseCollation("Latin1_General_100_BIN2");
 
                     b.Property<string>("OriginalUrl")
                         .IsRequired()
                         .HasMaxLength(2048)
                         .HasColumnType("nvarchar(2048)");
 
-                    b.Property<string>("ShortCode")
-                        .IsRequired()
-                        .HasMaxLength(8)
-                        .HasColumnType("char(8)")
-                        .UseCollation("Latin1_General_100_BIN2");
-
-                    b.HasKey("UrlId");
-
-                    b.HasIndex("ShortCode")
-                        .IsUnique();
+                    b.HasKey("ShortCode");
 
                     b.ToTable("UrlMappings", null, t =>
                         {

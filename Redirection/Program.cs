@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Confluent.Kafka;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Distributed;
@@ -56,22 +55,14 @@ app.MapGet("/{shortCode}", async (string shortCode, RedirectionDbContext db, IDi
     }
 
     var cacheKey = $"mapping:{shortCode}";
-    CachedMapping? cached = null;
+    string? cached = null;
     try
     {
-        var json = await cache.GetStringAsync(cacheKey, cancellationToken);
-        if (json is not null)
-        {
-            cached = JsonSerializer.Deserialize<CachedMapping>(json);
-        }
+        cached = await cache.GetStringAsync(cacheKey, cancellationToken);
     }
     catch (RedisException exception)
     {
         logger.LogWarning(exception, "Redis lookup failed; resolving short code from SQL Server.");
-    }
-    catch (JsonException exception)
-    {
-        logger.LogWarning(exception, "Redis contained an invalid mapping; resolving short code from SQL Server.");
     }
 
     await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -85,11 +76,11 @@ app.MapGet("/{shortCode}", async (string shortCode, RedirectionDbContext db, IDi
             return Results.NotFound();
         }
 
-        cached = new CachedMapping(mapping.UrlId, mapping.OriginalUrl);
+        cached = mapping.OriginalUrl;
         try
         {
-            var cacheDuration = TimeSpan.FromSeconds(Math.Max(1, configuration.GetValue("Cache:ExpirationSeconds", 300)));
-            await cache.SetStringAsync(cacheKey, JsonSerializer.Serialize(cached),
+            var cacheDuration = TimeSpan.FromSeconds(configuration.GetValue("Cache:ExpirationSeconds", 300));
+            await cache.SetStringAsync(cacheKey, cached,
                 new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = cacheDuration }, cancellationToken);
         }
         catch (RedisException exception)
@@ -101,7 +92,7 @@ app.MapGet("/{shortCode}", async (string shortCode, RedirectionDbContext db, IDi
     db.VisitedOutbox.Add(new VisitedOutboxRecord(shortCode, timeProvider.GetUtcNow()));
     await db.SaveChangesAsync(cancellationToken);
     await transaction.CommitAsync(cancellationToken);
-    return Results.Redirect(cached.OriginalUrl, permanent: false, preserveMethod: false);
+    return Results.Redirect(cached, permanent: false, preserveMethod: false);
 })
 .WithName("RedirectShortCode");
 
