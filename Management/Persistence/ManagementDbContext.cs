@@ -23,7 +23,6 @@ public sealed class ManagementDbContext(DbContextOptions<ManagementDbContext> op
         urls.Property(url => url.OriginalUrl).HasMaxLength(2048).IsRequired();
         urls.Property(url => url.OwnerId).HasMaxLength(450).IsRequired();
         urls.Property(url => url.VisitCount).HasDefaultValue(0L);
-        urls.Property(url => url.Published).HasDefaultValue(false);
         urls.HasIndex(url => new { url.OwnerId, url.CreatedUtc });
 
         modelBuilder.Entity<CreatedOutboxRecord>().ToTable("CreatedOutbox");

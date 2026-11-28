@@ -33,14 +33,8 @@ public sealed class UrlRecord
     /// <summary>Number of successfully recorded redirects.</summary>
     public long VisitCount { get; private set; }
 
-    /// <summary>Whether the created event has been published.</summary>
-    public bool Published { get; private set; }
-
     /// <summary>UTC creation time.</summary>
     public DateTimeOffset CreatedUtc { get; private set; }
-
-    /// <summary>Marks the URL's created event as published.</summary>
-    public void MarkPublished() => Published = true;
 
     /// <summary>Increments the count after an inbox event is processed.</summary>
     public void RecordVisit() => VisitCount++;

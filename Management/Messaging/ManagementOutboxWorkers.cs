@@ -81,8 +81,6 @@ internal sealed class CreatedOutboxPublisher(IServiceScopeFactory scopeFactory, 
         {
             await PublishAsync(new UrlCreatedEvent(row.EventId, row.UrlId, row.OriginalUrl, row.CreatedUtc), cancellationToken);
             row.MarkPublished(DateTimeOffset.UtcNow);
-            var url = await db.Urls.SingleOrDefaultAsync(item => item.Id == row.UrlId, cancellationToken);
-            url?.MarkPublished();
         }
 
         await db.SaveChangesAsync(cancellationToken);

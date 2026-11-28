@@ -66,7 +66,6 @@ namespace URLShortener.Management.Persistence.Migrations
                     OriginalUrl = table.Column<string>(type: "nvarchar(2048)", maxLength: 2048, nullable: false),
                     OwnerId = table.Column<string>(type: "nvarchar(450)", maxLength: 450, nullable: false),
                     VisitCount = table.Column<long>(type: "bigint", nullable: false, defaultValue: 0L),
-                    Published = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
                     CreatedUtc = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false)
                 },
                 constraints: table =>

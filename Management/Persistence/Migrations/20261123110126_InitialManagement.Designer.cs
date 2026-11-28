@@ -132,11 +132,6 @@ namespace URLShortener.Management.Persistence.Migrations
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
 
-                    b.Property<bool>("Published")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bit")
-                        .HasDefaultValue(false);
-
                     b.Property<long>("VisitCount")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bigint")
@@ -149,6 +144,7 @@ namespace URLShortener.Management.Persistence.Migrations
                     b.ToTable("Urls", null, t =>
                         {
                             t.HasCheckConstraint("CK_Urls_Id_Capacity", "[Id] >= 0 AND [Id] < 281474976710656");
+
                             t.HasCheckConstraint("CK_Urls_VisitCount_NonNegative", "[VisitCount] >= 0");
                         });
                 });
