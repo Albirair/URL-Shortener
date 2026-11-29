@@ -46,13 +46,13 @@ await using (var scope = app.Services.CreateAsyncScope())
 }
 app.UseExceptionHandler();
 
-app.MapGet("/{shortCode}", async (string shortCode, RedirectionDbContext db, IDistributedCache cache,
+app.MapGet("/{shortCode}", async Task<IResult> (string shortCode, RedirectionDbContext db, IDistributedCache cache,
     IConfiguration configuration, ILogger<Program> logger, TimeProvider timeProvider,
     CancellationToken cancellationToken) =>
 {
     if (!ShortCodeCodec.TryDecode(shortCode, out _))
     {
-        return Results.NotFound();
+        return TypedResults.NotFound();
     }
 
     var cacheKey = $"mapping:{shortCode}";
@@ -74,7 +74,7 @@ app.MapGet("/{shortCode}", async (string shortCode, RedirectionDbContext db, IDi
         if (mapping is null)
         {
             await transaction.CommitAsync(cancellationToken);
-            return Results.NotFound();
+            return TypedResults.NotFound();
         }
 
         cached = mapping.OriginalUrl;
@@ -93,7 +93,7 @@ app.MapGet("/{shortCode}", async (string shortCode, RedirectionDbContext db, IDi
     db.VisitedOutbox.Add(new VisitedOutboxRecord(shortCode, timeProvider.GetUtcNow()));
     await db.SaveChangesAsync(cancellationToken);
     await transaction.CommitAsync(cancellationToken);
-    return Results.Redirect(cached, permanent: false, preserveMethod: false);
+    return TypedResults.Redirect(cached, permanent: false, preserveMethod: false);
 })
 .WithName("RedirectShortCode");
 

@@ -44,18 +44,18 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.MapPost("/api/urls", async (ShortenUrlRequest request, HttpContext context, ManagementService service,
+app.MapPost("/api/urls", async Task<IResult> (ShortenUrlRequest request, HttpContext context, ManagementService service,
     CancellationToken cancellationToken) =>
 {
     if (!TryGetOwner(context, out var ownerId))
     {
-        return Results.Unauthorized();
+        return TypedResults.Unauthorized();
     }
 
     var validationResults = new List<ValidationResult>();
     if (!Validator.TryValidateObject(request, new ValidationContext(request), validationResults, validateAllProperties: true))
     {
-        return Results.ValidationProblem(validationResults
+        return TypedResults.ValidationProblem(validationResults
             .GroupBy(result => result.MemberNames.FirstOrDefault() ?? nameof(request.OriginalUrl))
             .ToDictionary(group => group.Key, group => group.Select(result => result.ErrorMessage ?? "Invalid value.").ToArray()));
     }
@@ -63,62 +63,62 @@ app.MapPost("/api/urls", async (ShortenUrlRequest request, HttpContext context, 
     var idempotencyKey = context.Request.Headers["Idempotency-Key"].ToString();
     if (string.IsNullOrWhiteSpace(idempotencyKey) || idempotencyKey.Length > 128)
     {
-        return Results.BadRequest(new { error = "A valid Idempotency-Key header is required." });
+        return TypedResults.BadRequest(new { error = "A valid Idempotency-Key header is required." });
     }
 
     var (url, conflict) = await service.CreateAsync(ownerId, request.OriginalUrl, idempotencyKey, cancellationToken);
     if (conflict)
     {
-        return Results.Conflict(new { error = "This idempotency key was already used for a different URL." });
+        return TypedResults.Conflict(new { error = "This idempotency key was already used for a different URL." });
     }
 
     if (url is null)
     {
-        return Results.Conflict(new { error = "The URL identifier is no longer available." });
+        return TypedResults.Conflict(new { error = "The URL identifier is no longer available." });
     }
 
     var result = ToResponse(url, shortUrlBaseAddress);
-    return Results.Created($"/api/urls/{url.Id}", result);
+    return TypedResults.Created($"/api/urls/{url.Id}", result);
 })
 .WithName("CreateShortUrl");
 
-app.MapGet("/api/urls", async (HttpContext context, ManagementService service,
+app.MapGet("/api/urls", async Task<IResult> (HttpContext context, ManagementService service,
     CancellationToken cancellationToken) =>
 {
     if (!TryGetOwner(context, out var ownerId))
     {
-        return Results.Unauthorized();
+        return TypedResults.Unauthorized();
     }
 
     var urls = await service.ListAsync(ownerId, cancellationToken);
-    return Results.Ok(urls.Select(url => ToResponse(url, shortUrlBaseAddress)));
+    return TypedResults.Ok(urls.Select(url => ToResponse(url, shortUrlBaseAddress)));
 })
 .WithName("ListShortUrls");
 
-app.MapGet("/api/urls/{id:long}", async (long id, HttpContext context, ManagementService service,
+app.MapGet("/api/urls/{id:long}", async Task<IResult> (long id, HttpContext context, ManagementService service,
     CancellationToken cancellationToken) =>
 {
     if (!TryGetOwner(context, out var ownerId))
     {
-        return Results.Unauthorized();
+        return TypedResults.Unauthorized();
     }
 
     var url = await service.FindAsync(ownerId, id, cancellationToken);
     return url is null
-        ? Results.NotFound()
-        : Results.Ok(ToResponse(url, shortUrlBaseAddress));
+        ? TypedResults.NotFound()
+        : TypedResults.Ok(ToResponse(url, shortUrlBaseAddress));
 })
 .WithName("GetShortUrl");
 
-app.MapDelete("/api/urls/{id:long}", async (long id, HttpContext context, ManagementService service,
+app.MapDelete("/api/urls/{id:long}", async Task<IResult> (long id, HttpContext context, ManagementService service,
     CancellationToken cancellationToken) =>
 {
     if (!TryGetOwner(context, out var ownerId))
     {
-        return Results.Unauthorized();
+        return TypedResults.Unauthorized();
     }
 
-    return await service.DeleteAsync(ownerId, id, cancellationToken) ? Results.NoContent() : Results.NotFound();
+    return await service.DeleteAsync(ownerId, id, cancellationToken) ? TypedResults.NoContent() : TypedResults.NotFound();
 })
 .WithName("DeleteShortUrl");
 
