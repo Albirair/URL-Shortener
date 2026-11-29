@@ -4,7 +4,7 @@ using URLShortener.Contracts;
 namespace URLShortener.Redirection.Messaging;
 
 internal sealed class CreatedInboxProcessor(IServiceScopeFactory scopeFactory, IConfiguration configuration,
-    ILogger<CreatedInboxProcessor> logger) : BackgroundService
+    ILogger<CreatedInboxProcessor> logger, TimeProvider timeProvider) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -32,7 +32,7 @@ internal sealed class CreatedInboxProcessor(IServiceScopeFactory scopeFactory, I
                                 db.Mappings.Add(new ShortUrlMapping(encodedUrlId, createdRecord.OriginalUrl));
                             }
                         }
-                        createdRecord.MarkProcessed(DateTimeOffset.UtcNow);
+                        createdRecord.MarkProcessed(timeProvider.GetUtcNow());
                     }
                     await db.SaveChangesAsync(stoppingToken);
                     await transaction.CommitAsync(stoppingToken);

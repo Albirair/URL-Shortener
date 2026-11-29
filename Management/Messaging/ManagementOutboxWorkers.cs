@@ -11,15 +11,17 @@ internal abstract class OutboxPublisher : BackgroundService
     private readonly IServiceScopeFactory scopeFactory;
     private readonly IProducer<Null, string> producer;
     private readonly ILogger logger;
+    protected readonly TimeProvider timeProvider;
     protected IConfiguration Configuration { get; }
 
     protected OutboxPublisher(IServiceScopeFactory scopeFactory, IProducer<Null, string> producer,
-        IConfiguration configuration, ILogger logger)
+        IConfiguration configuration, ILogger logger, TimeProvider timeProvider)
     {
         this.scopeFactory = scopeFactory;
         this.producer = producer;
         Configuration = configuration;
         this.logger = logger;
+        this.timeProvider = timeProvider;
     }
 
     protected abstract string Topic { get; }
@@ -68,8 +70,8 @@ internal abstract class OutboxPublisher : BackgroundService
 }
 
 internal sealed class CreatedOutboxPublisher(IServiceScopeFactory scopeFactory, IProducer<Null, string> producer,
-    IConfiguration configuration, ILogger<CreatedOutboxPublisher> logger)
-    : OutboxPublisher(scopeFactory, producer, configuration, logger)
+    IConfiguration configuration, ILogger<CreatedOutboxPublisher> logger, TimeProvider timeProvider)
+    : OutboxPublisher(scopeFactory, producer, configuration, logger, timeProvider)
 {
     protected override string Topic => Configuration["Messaging:CreatedTopic"] ?? "urls-created";
 
@@ -80,7 +82,7 @@ internal sealed class CreatedOutboxPublisher(IServiceScopeFactory scopeFactory, 
         foreach (var row in rows)
         {
             await PublishAsync(new UrlCreatedEvent(row.UrlId, row.OriginalUrl, row.CreatedUtc), cancellationToken);
-            row.MarkPublished(DateTimeOffset.UtcNow);
+            row.MarkPublished(timeProvider.GetUtcNow());
         }
 
         await db.SaveChangesAsync(cancellationToken);
@@ -89,8 +91,8 @@ internal sealed class CreatedOutboxPublisher(IServiceScopeFactory scopeFactory, 
 }
 
 internal sealed class DeletedOutboxPublisher(IServiceScopeFactory scopeFactory, IProducer<Null, string> producer,
-    IConfiguration configuration, ILogger<DeletedOutboxPublisher> logger)
-    : OutboxPublisher(scopeFactory, producer, configuration, logger)
+    IConfiguration configuration, ILogger<DeletedOutboxPublisher> logger, TimeProvider timeProvider)
+    : OutboxPublisher(scopeFactory, producer, configuration, logger, timeProvider)
 {
     protected override string Topic => Configuration["Messaging:DeletedTopic"] ?? "urls-deleted";
 
@@ -101,7 +103,7 @@ internal sealed class DeletedOutboxPublisher(IServiceScopeFactory scopeFactory, 
         foreach (var row in rows)
         {
             await PublishAsync(new UrlDeletedEvent(row.UrlId, row.DeletedUtc), cancellationToken);
-            row.MarkPublished(DateTimeOffset.UtcNow);
+            row.MarkPublished(timeProvider.GetUtcNow());
         }
 
         await db.SaveChangesAsync(cancellationToken);

@@ -7,7 +7,7 @@ using URLShortener.Management.Persistence;
 namespace URLShortener.Management.Messaging;
 
 internal sealed class VisitedInboxWorker(IServiceScopeFactory scopeFactory, IConfiguration configuration,
-    ILogger<VisitedInboxWorker> logger) : BackgroundService
+    ILogger<VisitedInboxWorker> logger, TimeProvider timeProvider) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -34,7 +34,7 @@ internal sealed class VisitedInboxWorker(IServiceScopeFactory scopeFactory, ICon
                     await using var scope = scopeFactory.CreateAsyncScope();
                     var db = scope.ServiceProvider.GetRequiredService<ManagementDbContext>();
                     db.VisitedInbox.Add(new VisitedInboxRecord(
-                        integrationEvent.EventId, integrationEvent.Id, integrationEvent.VisitedUtc));
+                        integrationEvent.EventId, integrationEvent.Id, integrationEvent.VisitedUtc, timeProvider.GetUtcNow()));
                     try
                     {
                         await db.SaveChangesAsync(stoppingToken);
@@ -72,7 +72,7 @@ internal sealed class VisitedInboxWorker(IServiceScopeFactory scopeFactory, ICon
 }
 
 internal sealed class VisitedInboxProcessor(IServiceScopeFactory scopeFactory, IConfiguration configuration,
-    ILogger<VisitedInboxProcessor> logger) : BackgroundService
+    ILogger<VisitedInboxProcessor> logger, TimeProvider timeProvider) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -97,7 +97,7 @@ internal sealed class VisitedInboxProcessor(IServiceScopeFactory scopeFactory, I
                             url.RecordVisit();
                         }
 
-                        item.MarkProcessed(DateTimeOffset.UtcNow);
+                        item.MarkProcessed(timeProvider.GetUtcNow());
                     }
 
                     await db.SaveChangesAsync(stoppingToken);

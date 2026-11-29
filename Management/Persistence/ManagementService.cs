@@ -29,7 +29,7 @@ public sealed class ManagementService(ManagementDbContext db, TimeProvider timeP
         db.Urls.Add(url);
         await db.SaveChangesAsync(cancellationToken);
         db.CreatedOutbox.Add(new CreatedOutboxRecord(url.Id, url.OriginalUrl, createdUtc));
-        db.IdempotencyRequests.Add(new IdempotencyRecord(ownerId, idempotencyKey, hash, url.Id));
+        db.IdempotencyRequests.Add(new IdempotencyRecord(ownerId, idempotencyKey, hash, url.Id, createdUtc));
 
         try
         {

@@ -26,11 +26,11 @@ public sealed class ShortUrlMapping
 public sealed class CreatedInboxRecord
 {
     private CreatedInboxRecord() { }
-    public CreatedInboxRecord(long urlId, string originalUrl)
+    public CreatedInboxRecord(long urlId, string originalUrl, DateTimeOffset receivedUtc)
     {
         UrlId = urlId;
         OriginalUrl = originalUrl;
-        ReceivedUtc = DateTimeOffset.UtcNow;
+        ReceivedUtc = receivedUtc;
     }
     [Key]
     [DatabaseGenerated(DatabaseGeneratedOption.None)]
@@ -45,10 +45,10 @@ public sealed class CreatedInboxRecord
 public sealed class DeletedInboxRecord
 {
     private DeletedInboxRecord() { }
-    public DeletedInboxRecord(long urlId)
+    public DeletedInboxRecord(long urlId, DateTimeOffset receivedUtc)
     {
         UrlId = urlId;
-        ReceivedUtc = DateTimeOffset.UtcNow;
+        ReceivedUtc = receivedUtc;
     }
     [Key]
     [DatabaseGenerated(DatabaseGeneratedOption.None)]

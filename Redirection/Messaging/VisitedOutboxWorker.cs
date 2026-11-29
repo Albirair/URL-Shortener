@@ -7,7 +7,7 @@ using URLShortener.Redirection.Persistence;
 namespace URLShortener.Redirection.Messaging;
 
 internal sealed class VisitedOutboxWorker(IServiceScopeFactory scopeFactory, IProducer<Null, string> producer,
-    IConfiguration configuration, ILogger<VisitedOutboxWorker> logger) : BackgroundService
+    IConfiguration configuration, ILogger<VisitedOutboxWorker> logger, TimeProvider timeProvider) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -33,7 +33,7 @@ internal sealed class VisitedOutboxWorker(IServiceScopeFactory scopeFactory, IPr
                     {
                         Value = JsonSerializer.Serialize(integrationEvent)
                     }, stoppingToken);
-                    row.MarkPublished(DateTimeOffset.UtcNow);
+                    row.MarkPublished(timeProvider.GetUtcNow());
                 }
 
                 await db.SaveChangesAsync(stoppingToken);

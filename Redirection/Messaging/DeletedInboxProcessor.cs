@@ -5,7 +5,7 @@ using Microsoft.Extensions.Caching.Distributed;
 namespace URLShortener.Redirection.Messaging;
 
 internal sealed class DeletedInboxProcessor(IServiceScopeFactory scopeFactory, IDistributedCache cache, IConfiguration configuration,
-    ILogger<DeletedInboxProcessor> logger) : BackgroundService
+    ILogger<DeletedInboxProcessor> logger, TimeProvider timeProvider) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -30,7 +30,7 @@ internal sealed class DeletedInboxProcessor(IServiceScopeFactory scopeFactory, I
                             db.Mappings.Remove(mapping);
                         }
                         await cache.RemoveAsync($"mapping:{encodedUrlId}", stoppingToken);
-                        deletedRecord.MarkProcessed(DateTimeOffset.UtcNow);
+                        deletedRecord.MarkProcessed(timeProvider.GetUtcNow());
                     }
                     await db.SaveChangesAsync(stoppingToken);
                     await transaction.CommitAsync(stoppingToken);

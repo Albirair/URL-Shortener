@@ -85,13 +85,13 @@ public sealed class IdempotencyRecord
 {
     private IdempotencyRecord() { }
 
-    public IdempotencyRecord(string ownerId, string key, string requestHash, long urlId)
+    public IdempotencyRecord(string ownerId, string key, string requestHash, long urlId, DateTimeOffset createdUtc)
     {
         OwnerId = ownerId;
         Key = key;
         RequestHash = requestHash;
         UrlId = urlId;
-        CreatedUtc = DateTimeOffset.UtcNow;
+        CreatedUtc = createdUtc;
     }
 
     [Key] public long Id { get; private set; }
@@ -107,12 +107,12 @@ public sealed class VisitedInboxRecord
 {
     private VisitedInboxRecord() { }
 
-    public VisitedInboxRecord(Guid eventId, long urlId, DateTimeOffset visitedUtc)
+    public VisitedInboxRecord(Guid eventId, long urlId, DateTimeOffset visitedUtc, DateTimeOffset receivedUtc)
     {
         EventId = eventId;
         UrlId = urlId;
         VisitedUtc = visitedUtc;
-        ReceivedUtc = DateTimeOffset.UtcNow;
+        ReceivedUtc = receivedUtc;
     }
 
     [Key] public Guid EventId { get; private set; }

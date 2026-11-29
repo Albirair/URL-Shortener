@@ -6,7 +6,7 @@ using URLShortener.Redirection.Persistence;
 namespace URLShortener.Redirection.Messaging;
 
 internal sealed class RedirectionInboxWorker(IServiceScopeFactory scopeFactory, IConfiguration configuration,
-    ILogger<RedirectionInboxWorker> logger) : BackgroundService
+    ILogger<RedirectionInboxWorker> logger, TimeProvider timeProvider) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -35,7 +35,7 @@ internal sealed class RedirectionInboxWorker(IServiceScopeFactory scopeFactory, 
                         ?? throw new InvalidDataException("A created event could not be deserialized.");
                         if (!await db.CreatedInbox.AnyAsync(item => item.UrlId == integrationEvent.UrlId, stoppingToken))
                         {
-                            db.CreatedInbox.Add(new CreatedInboxRecord(integrationEvent.UrlId, integrationEvent.OriginalUrl));
+                            db.CreatedInbox.Add(new CreatedInboxRecord(integrationEvent.UrlId, integrationEvent.OriginalUrl, timeProvider.GetUtcNow()));
                             await db.SaveChangesAsync(stoppingToken);
                         }
                     }
@@ -45,7 +45,7 @@ internal sealed class RedirectionInboxWorker(IServiceScopeFactory scopeFactory, 
                             ?? throw new InvalidDataException("A deleted event could not be deserialized.");
                         if (!await db.DeletedInbox.AnyAsync(item => item.UrlId == integrationEvent.UrlId, stoppingToken))
                         {
-                            db.DeletedInbox.Add(new DeletedInboxRecord(integrationEvent.UrlId));
+                            db.DeletedInbox.Add(new DeletedInboxRecord(integrationEvent.UrlId, timeProvider.GetUtcNow()));
                             await db.SaveChangesAsync(stoppingToken);
                         }
                     }
