@@ -20,10 +20,12 @@ public sealed class RedirectionDbContext(DbContextOptions<RedirectionDbContext> 
         mappings.HasKey(item => item.ShortCode);
         mappings.Property(item => item.ShortCode).HasColumnType("char(8)").UseCollation("Latin1_General_100_BIN2");
         mappings.Property(item => item.OriginalUrl).HasMaxLength(2048).IsRequired();
+        modelBuilder.Entity<CreatedInboxRecord>().HasKey(record => record.UrlId);
         modelBuilder.Entity<CreatedInboxRecord>().ToTable("CreatedInbox");
-        modelBuilder.Entity<CreatedInboxRecord>().HasIndex(item => item.UrlId);
+        modelBuilder.Entity<CreatedInboxRecord>().HasIndex(item => item.ProcessedUtc);
+        modelBuilder.Entity<DeletedInboxRecord>().HasKey(record => record.UrlId);
         modelBuilder.Entity<DeletedInboxRecord>().ToTable("DeletedInbox");
-        modelBuilder.Entity<DeletedInboxRecord>().HasIndex(item => item.UrlId);
+        modelBuilder.Entity<DeletedInboxRecord>().HasIndex(item => item.ProcessedUtc);
 
         var outbox = modelBuilder.Entity<VisitedOutboxRecord>();
         outbox.ToTable("VisitedOutbox");

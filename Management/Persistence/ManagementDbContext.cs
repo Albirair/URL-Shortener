@@ -25,8 +25,10 @@ public sealed class ManagementDbContext(DbContextOptions<ManagementDbContext> op
         urls.Property(url => url.VisitCount).HasDefaultValue(0L);
         urls.HasIndex(url => new { url.OwnerId, url.CreatedUtc });
 
+        modelBuilder.Entity<CreatedOutboxRecord>().HasKey(record => record.UrlId);
         modelBuilder.Entity<CreatedOutboxRecord>().ToTable("CreatedOutbox");
         modelBuilder.Entity<CreatedOutboxRecord>().HasIndex(item => item.PublishedUtc);
+        modelBuilder.Entity<DeletedOutboxRecord>().HasKey(record => record.UrlId);
         modelBuilder.Entity<DeletedOutboxRecord>().ToTable("DeletedOutbox");
         modelBuilder.Entity<DeletedOutboxRecord>().HasIndex(item => item.PublishedUtc);
 

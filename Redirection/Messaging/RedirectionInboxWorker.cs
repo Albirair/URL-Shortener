@@ -33,9 +33,9 @@ internal sealed class RedirectionInboxWorker(IServiceScopeFactory scopeFactory, 
                     {
                         var integrationEvent = JsonSerializer.Deserialize<UrlCreatedEvent>(message.Message.Value)
                         ?? throw new InvalidDataException("A created event could not be deserialized.");
-                        if (!await db.CreatedInbox.AnyAsync(item => item.EventId == integrationEvent.EventId, stoppingToken))
+                        if (!await db.CreatedInbox.AnyAsync(item => item.UrlId == integrationEvent.UrlId, stoppingToken))
                         {
-                            db.CreatedInbox.Add(new CreatedInboxRecord(integrationEvent.EventId, integrationEvent.Id, integrationEvent.OriginalUrl));
+                            db.CreatedInbox.Add(new CreatedInboxRecord(integrationEvent.UrlId, integrationEvent.OriginalUrl));
                             await db.SaveChangesAsync(stoppingToken);
                         }
                     }
@@ -43,9 +43,9 @@ internal sealed class RedirectionInboxWorker(IServiceScopeFactory scopeFactory, 
                     {
                         var integrationEvent = JsonSerializer.Deserialize<UrlDeletedEvent>(message.Message.Value)
                             ?? throw new InvalidDataException("A deleted event could not be deserialized.");
-                        if (!await db.DeletedInbox.AnyAsync(item => item.EventId == integrationEvent.EventId, stoppingToken))
+                        if (!await db.DeletedInbox.AnyAsync(item => item.UrlId == integrationEvent.UrlId, stoppingToken))
                         {
-                            db.DeletedInbox.Add(new DeletedInboxRecord(integrationEvent.EventId, integrationEvent.Id));
+                            db.DeletedInbox.Add(new DeletedInboxRecord(integrationEvent.UrlId));
                             await db.SaveChangesAsync(stoppingToken);
                         }
                     }

@@ -15,7 +15,6 @@ namespace URLShortener.Redirection.Persistence.Migrations
                 name: "CreatedInbox",
                 columns: table => new
                 {
-                    EventId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     UrlId = table.Column<long>(type: "bigint", nullable: false),
                     OriginalUrl = table.Column<string>(type: "nvarchar(2048)", maxLength: 2048, nullable: false),
                     ReceivedUtc = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false),
@@ -23,21 +22,20 @@ namespace URLShortener.Redirection.Persistence.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_CreatedInbox", x => x.EventId);
+                    table.PrimaryKey("PK_CreatedInbox", x => x.UrlId);
                 });
 
             migrationBuilder.CreateTable(
                 name: "DeletedInbox",
                 columns: table => new
                 {
-                    EventId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     UrlId = table.Column<long>(type: "bigint", nullable: false),
                     ReceivedUtc = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false),
                     ProcessedUtc = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: true)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_DeletedInbox", x => x.EventId);
+                    table.PrimaryKey("PK_DeletedInbox", x => x.UrlId);
                 });
 
             migrationBuilder.CreateTable(
@@ -68,14 +66,14 @@ namespace URLShortener.Redirection.Persistence.Migrations
                 });
 
             migrationBuilder.CreateIndex(
-                name: "IX_CreatedInbox_UrlId",
+                name: "IX_CreatedInbox_ProcessedUtc",
                 table: "CreatedInbox",
-                column: "UrlId");
+                column: "ProcessedUtc");
 
             migrationBuilder.CreateIndex(
-                name: "IX_DeletedInbox_UrlId",
+                name: "IX_DeletedInbox_ProcessedUtc",
                 table: "DeletedInbox",
-                column: "UrlId");
+                column: "ProcessedUtc");
 
             migrationBuilder.CreateIndex(
                 name: "IX_VisitedOutbox_PublishedUtc",

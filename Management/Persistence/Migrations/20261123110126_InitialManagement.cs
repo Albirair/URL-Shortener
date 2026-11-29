@@ -15,7 +15,6 @@ namespace URLShortener.Management.Persistence.Migrations
                 name: "CreatedOutbox",
                 columns: table => new
                 {
-                    EventId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     UrlId = table.Column<long>(type: "bigint", nullable: false),
                     OriginalUrl = table.Column<string>(type: "nvarchar(2048)", maxLength: 2048, nullable: false),
                     CreatedUtc = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false),
@@ -23,21 +22,20 @@ namespace URLShortener.Management.Persistence.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_CreatedOutbox", x => x.EventId);
+                    table.PrimaryKey("PK_CreatedOutbox", x => x.UrlId);
                 });
 
             migrationBuilder.CreateTable(
                 name: "DeletedOutbox",
                 columns: table => new
                 {
-                    EventId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     UrlId = table.Column<long>(type: "bigint", nullable: false),
                     DeletedUtc = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false),
                     PublishedUtc = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: true)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_DeletedOutbox", x => x.EventId);
+                    table.PrimaryKey("PK_DeletedOutbox", x => x.UrlId);
                 });
 
             migrationBuilder.CreateTable(

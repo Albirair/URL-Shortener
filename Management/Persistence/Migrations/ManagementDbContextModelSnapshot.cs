@@ -24,9 +24,8 @@ namespace URLShortener.Management.Persistence.Migrations
 
             modelBuilder.Entity("URLShortener.Management.Persistence.CreatedOutboxRecord", b =>
                 {
-                    b.Property<Guid>("EventId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<long>("UrlId")
+                        .HasColumnType("bigint");
 
                     b.Property<DateTimeOffset>("CreatedUtc")
                         .HasColumnType("datetimeoffset");
@@ -39,10 +38,7 @@ namespace URLShortener.Management.Persistence.Migrations
                     b.Property<DateTimeOffset?>("PublishedUtc")
                         .HasColumnType("datetimeoffset");
 
-                    b.Property<long>("UrlId")
-                        .HasColumnType("bigint");
-
-                    b.HasKey("EventId");
+                    b.HasKey("UrlId");
 
                     b.HasIndex("PublishedUtc");
 
@@ -51,9 +47,8 @@ namespace URLShortener.Management.Persistence.Migrations
 
             modelBuilder.Entity("URLShortener.Management.Persistence.DeletedOutboxRecord", b =>
                 {
-                    b.Property<Guid>("EventId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<long>("UrlId")
+                        .HasColumnType("bigint");
 
                     b.Property<DateTimeOffset>("DeletedUtc")
                         .HasColumnType("datetimeoffset");
@@ -61,10 +56,7 @@ namespace URLShortener.Management.Persistence.Migrations
                     b.Property<DateTimeOffset?>("PublishedUtc")
                         .HasColumnType("datetimeoffset");
 
-                    b.Property<long>("UrlId")
-                        .HasColumnType("bigint");
-
-                    b.HasKey("EventId");
+                    b.HasKey("UrlId");
 
                     b.HasIndex("PublishedUtc");
 

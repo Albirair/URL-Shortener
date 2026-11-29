@@ -79,7 +79,7 @@ internal sealed class CreatedOutboxPublisher(IServiceScopeFactory scopeFactory, 
             .OrderBy(item => item.CreatedUtc).Take(100).ToListAsync(cancellationToken);
         foreach (var row in rows)
         {
-            await PublishAsync(new UrlCreatedEvent(row.EventId, row.UrlId, row.OriginalUrl, row.CreatedUtc), cancellationToken);
+            await PublishAsync(new UrlCreatedEvent(row.UrlId, row.OriginalUrl, row.CreatedUtc), cancellationToken);
             row.MarkPublished(DateTimeOffset.UtcNow);
         }
 
@@ -100,7 +100,7 @@ internal sealed class DeletedOutboxPublisher(IServiceScopeFactory scopeFactory, 
             .OrderBy(item => item.DeletedUtc).Take(100).ToListAsync(cancellationToken);
         foreach (var row in rows)
         {
-            await PublishAsync(new UrlDeletedEvent(row.EventId, row.UrlId, row.DeletedUtc), cancellationToken);
+            await PublishAsync(new UrlDeletedEvent(row.UrlId, row.DeletedUtc), cancellationToken);
             row.MarkPublished(DateTimeOffset.UtcNow);
         }
 

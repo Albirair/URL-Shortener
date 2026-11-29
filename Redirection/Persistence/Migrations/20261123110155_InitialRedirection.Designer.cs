@@ -27,9 +27,8 @@ namespace URLShortener.Redirection.Persistence.Migrations
 
             modelBuilder.Entity("URLShortener.Redirection.Persistence.CreatedInboxRecord", b =>
                 {
-                    b.Property<Guid>("EventId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<long>("UrlId")
+                        .HasColumnType("bigint");
 
                     b.Property<string>("OriginalUrl")
                         .IsRequired()
@@ -42,21 +41,17 @@ namespace URLShortener.Redirection.Persistence.Migrations
                     b.Property<DateTimeOffset>("ReceivedUtc")
                         .HasColumnType("datetimeoffset");
 
-                    b.Property<long>("UrlId")
-                        .HasColumnType("bigint");
+                    b.HasKey("UrlId");
 
-                    b.HasKey("EventId");
-
-                    b.HasIndex("UrlId");
+                    b.HasIndex("ProcessedUtc");
 
                     b.ToTable("CreatedInbox", (string)null);
                 });
 
             modelBuilder.Entity("URLShortener.Redirection.Persistence.DeletedInboxRecord", b =>
                 {
-                    b.Property<Guid>("EventId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<long>("UrlId")
+                        .HasColumnType("bigint");
 
                     b.Property<DateTimeOffset?>("ProcessedUtc")
                         .HasColumnType("datetimeoffset");
@@ -64,12 +59,9 @@ namespace URLShortener.Redirection.Persistence.Migrations
                     b.Property<DateTimeOffset>("ReceivedUtc")
                         .HasColumnType("datetimeoffset");
 
-                    b.Property<long>("UrlId")
-                        .HasColumnType("bigint");
+                    b.HasKey("UrlId");
 
-                    b.HasKey("EventId");
-
-                    b.HasIndex("UrlId");
+                    b.HasIndex("ProcessedUtc");
 
                     b.ToTable("DeletedInbox", (string)null);
                 });

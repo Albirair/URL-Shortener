@@ -26,14 +26,14 @@ public sealed class ShortUrlMapping
 public sealed class CreatedInboxRecord
 {
     private CreatedInboxRecord() { }
-    public CreatedInboxRecord(Guid eventId, long urlId, string originalUrl)
+    public CreatedInboxRecord(long urlId, string originalUrl)
     {
-        EventId = eventId;
         UrlId = urlId;
         OriginalUrl = originalUrl;
         ReceivedUtc = DateTimeOffset.UtcNow;
     }
-    [Key] public Guid EventId { get; private set; }
+    [Key]
+    [DatabaseGenerated(DatabaseGeneratedOption.None)]
     public long UrlId { get; private set; }
     [Required, StringLength(2048)] public string OriginalUrl { get; private set; } = string.Empty;
     public DateTimeOffset ReceivedUtc { get; private set; }
@@ -45,8 +45,13 @@ public sealed class CreatedInboxRecord
 public sealed class DeletedInboxRecord
 {
     private DeletedInboxRecord() { }
-    public DeletedInboxRecord(Guid eventId, long urlId) { EventId = eventId; UrlId = urlId; ReceivedUtc = DateTimeOffset.UtcNow; }
-    [Key] public Guid EventId { get; private set; }
+    public DeletedInboxRecord(long urlId)
+    {
+        UrlId = urlId;
+        ReceivedUtc = DateTimeOffset.UtcNow;
+    }
+    [Key]
+    [DatabaseGenerated(DatabaseGeneratedOption.None)]
     public long UrlId { get; private set; }
     public DateTimeOffset ReceivedUtc { get; private set; }
     public DateTimeOffset? ProcessedUtc { get; private set; }

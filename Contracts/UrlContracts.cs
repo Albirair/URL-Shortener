@@ -23,10 +23,10 @@ public sealed record UrlDetailsResponse(
     DateTimeOffset CreatedUtc);
 
 /// <summary>Created URL integration event shared by the management and redirection services.</summary>
-public sealed record UrlCreatedEvent(Guid EventId, long Id, string OriginalUrl, DateTimeOffset CreatedUtc);
+public sealed record UrlCreatedEvent(long UrlId, string OriginalUrl, DateTimeOffset CreatedUtc);
 
 /// <summary>Deleted URL integration event shared by the management and redirection services.</summary>
-public sealed record UrlDeletedEvent(Guid EventId, long Id, DateTimeOffset DeletedUtc);
+public sealed record UrlDeletedEvent(long UrlId, DateTimeOffset DeletedUtc);
 
 /// <summary>Visited short-code integration event shared by the redirection and management services.</summary>
 public sealed record UrlVisitedEvent(Guid EventId, long Id, DateTimeOffset VisitedUtc);
