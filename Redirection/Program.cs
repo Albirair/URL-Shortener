@@ -35,8 +35,9 @@ var producerConfig = new ProducerConfig
 };
 builder.Services.AddSingleton<IProducer<Null, string>>(_ => new ProducerBuilder<Null, string>(producerConfig).Build());
 builder.Services.AddHostedService<RedirectionInboxWorker>();
+builder.Services.AddHostedService<CreatedInboxProcessor>();
+builder.Services.AddHostedService<DeletedInboxProcessor>();
 builder.Services.AddHostedService<VisitedOutboxWorker>();
-
 var app = builder.Build();
 await using (var scope = app.Services.CreateAsyncScope())
 {

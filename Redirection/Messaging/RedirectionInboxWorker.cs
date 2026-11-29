@@ -1,13 +1,11 @@
 using System.Text.Json;
 using Confluent.Kafka;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Distributed;
 using URLShortener.Contracts;
 using URLShortener.Redirection.Persistence;
-
 namespace URLShortener.Redirection.Messaging;
 
-internal sealed class RedirectionInboxWorker(IServiceScopeFactory scopeFactory, IDistributedCache cache, IConfiguration configuration,
+internal sealed class RedirectionInboxWorker(IServiceScopeFactory scopeFactory, IConfiguration configuration,
     ILogger<RedirectionInboxWorker> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -16,10 +14,10 @@ internal sealed class RedirectionInboxWorker(IServiceScopeFactory scopeFactory, 
         {
             BootstrapServers = configuration["Kafka:BootstrapServers"] ?? configuration.GetConnectionString("kafka") ?? "localhost:9092",
             GroupId = configuration["Messaging:RedirectionConsumerGroup"] ?? "redirection-events-v1",
+            EnableAutoOffsetStore = false,
         };
         var createdTopic = configuration["Messaging:CreatedTopic"] ?? "urls-created";
         var deletedTopic = configuration["Messaging:DeletedTopic"] ?? "urls-deleted";
-
         while (!stoppingToken.IsCancellationRequested)
         {
             try
@@ -33,19 +31,27 @@ internal sealed class RedirectionInboxWorker(IServiceScopeFactory scopeFactory, 
                     var db = scope.ServiceProvider.GetRequiredService<RedirectionDbContext>();
                     if (message.Topic == createdTopic)
                     {
-                        await ApplyCreatedAsync(db, message.Message.Value, stoppingToken);
+                        var integrationEvent = JsonSerializer.Deserialize<UrlCreatedEvent>(message.Message.Value)
+                        ?? throw new InvalidDataException("A created event could not be deserialized.");
+                        if (!await db.CreatedInbox.AnyAsync(item => item.EventId == integrationEvent.EventId, stoppingToken))
+                        {
+                            db.CreatedInbox.Add(new CreatedInboxRecord(integrationEvent.EventId, integrationEvent.Id, integrationEvent.OriginalUrl));
+                            await db.SaveChangesAsync(stoppingToken);
+                        }
                     }
                     else if (message.Topic == deletedTopic)
                     {
                         var integrationEvent = JsonSerializer.Deserialize<UrlDeletedEvent>(message.Message.Value)
                             ?? throw new InvalidDataException("A deleted event could not be deserialized.");
-                        await ApplyDeletedAsync(db, integrationEvent, stoppingToken);
-                        var code = ShortCodeCodec.Encode(integrationEvent.Id);
-                        await cache.RemoveAsync($"mapping:{code}", stoppingToken);
+                        if (!await db.DeletedInbox.AnyAsync(item => item.EventId == integrationEvent.EventId, stoppingToken))
+                        {
+                            db.DeletedInbox.Add(new DeletedInboxRecord(integrationEvent.EventId, integrationEvent.Id));
+                            await db.SaveChangesAsync(stoppingToken);
+                        }
                     }
-
-                    consumer.Commit(message);
+                    consumer.StoreOffset(message);
                 }
+                consumer.Close();
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -64,50 +70,5 @@ internal sealed class RedirectionInboxWorker(IServiceScopeFactory scopeFactory, 
                 }
             }
         }
-    }
-
-    private static async Task ApplyCreatedAsync(RedirectionDbContext db, string payload, CancellationToken cancellationToken)
-    {
-        var integrationEvent = JsonSerializer.Deserialize<UrlCreatedEvent>(payload)
-            ?? throw new InvalidDataException("A created event could not be deserialized.");
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        if (await db.CreatedInbox.AnyAsync(item => item.EventId == integrationEvent.EventId, cancellationToken))
-        {
-            await transaction.CommitAsync(cancellationToken);
-            return;
-        }
-
-        db.CreatedInbox.Add(new CreatedInboxRecord(integrationEvent.EventId, integrationEvent.Id));
-        var wasDeleted = await db.DeletedInbox.AnyAsync(item => item.UrlId == integrationEvent.Id, cancellationToken);
-        if (!wasDeleted)
-        {
-            string encodedUrlId = ShortCodeCodec.Encode(integrationEvent.Id);
-            var existing = await db.Mappings.SingleOrDefaultAsync(item => item.ShortCode == encodedUrlId, cancellationToken);
-            if (existing is null)
-            {
-                db.Mappings.Add(new ShortUrlMapping(encodedUrlId, integrationEvent.OriginalUrl));
-            }
-        }
-
-        await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-    }
-
-    private static async Task ApplyDeletedAsync(RedirectionDbContext db, UrlDeletedEvent integrationEvent, CancellationToken cancellationToken)
-    {
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        if (!await db.DeletedInbox.AnyAsync(item => item.EventId == integrationEvent.EventId, cancellationToken))
-        {
-            db.DeletedInbox.Add(new DeletedInboxRecord(integrationEvent.EventId, integrationEvent.Id));
-        }
-        string encodedUrlId = ShortCodeCodec.Encode(integrationEvent.Id);
-        var mapping = await db.Mappings.SingleOrDefaultAsync(item => item.ShortCode == encodedUrlId, cancellationToken);
-        if (mapping is not null)
-        {
-            db.Mappings.Remove(mapping);
-        }
-
-        await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
     }
 }

@@ -26,10 +26,19 @@ public sealed class ShortUrlMapping
 public sealed class CreatedInboxRecord
 {
     private CreatedInboxRecord() { }
-    public CreatedInboxRecord(Guid eventId, long urlId) { EventId = eventId; UrlId = urlId; ReceivedUtc = DateTimeOffset.UtcNow; }
+    public CreatedInboxRecord(Guid eventId, long urlId, string originalUrl)
+    {
+        EventId = eventId;
+        UrlId = urlId;
+        OriginalUrl = originalUrl;
+        ReceivedUtc = DateTimeOffset.UtcNow;
+    }
     [Key] public Guid EventId { get; private set; }
     public long UrlId { get; private set; }
+    [Required, StringLength(2048)] public string OriginalUrl { get; private set; } = string.Empty;
     public DateTimeOffset ReceivedUtc { get; private set; }
+    public DateTimeOffset? ProcessedUtc { get; private set; }
+    public void MarkProcessed(DateTimeOffset utc) => ProcessedUtc = utc;
 }
 
 /// <summary>Inbox and deletion tombstone for a URL-deleted event.</summary>
@@ -40,6 +49,8 @@ public sealed class DeletedInboxRecord
     [Key] public Guid EventId { get; private set; }
     public long UrlId { get; private set; }
     public DateTimeOffset ReceivedUtc { get; private set; }
+    public DateTimeOffset? ProcessedUtc { get; private set; }
+    public void MarkProcessed(DateTimeOffset utc) => ProcessedUtc = utc;
 }
 
 /// <summary>Visited-event outbox row written atomically with a successful redirect lookup.</summary>

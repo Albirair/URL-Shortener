@@ -17,7 +17,9 @@ namespace URLShortener.Redirection.Persistence.Migrations
                 {
                     EventId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     UrlId = table.Column<long>(type: "bigint", nullable: false),
-                    ReceivedUtc = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false)
+                    OriginalUrl = table.Column<string>(type: "nvarchar(2048)", maxLength: 2048, nullable: false),
+                    ReceivedUtc = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false),
+                    ProcessedUtc = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -30,7 +32,8 @@ namespace URLShortener.Redirection.Persistence.Migrations
                 {
                     EventId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     UrlId = table.Column<long>(type: "bigint", nullable: false),
-                    ReceivedUtc = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false)
+                    ReceivedUtc = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false),
+                    ProcessedUtc = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: true)
                 },
                 constraints: table =>
                 {
