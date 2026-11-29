@@ -15,6 +15,7 @@ internal sealed class VisitedInboxWorker(IServiceScopeFactory scopeFactory, ICon
         {
             BootstrapServers = configuration["Kafka:BootstrapServers"] ?? configuration.GetConnectionString("kafka") ?? "localhost:9092",
             GroupId = configuration["Messaging:VisitedConsumerGroup"] ?? "management-visited-v1",
+            EnableAutoOffsetStore = false
         };
         var topic = configuration["Messaging:VisitedTopic"] ?? "urls-visited";
 
@@ -46,9 +47,9 @@ internal sealed class VisitedInboxWorker(IServiceScopeFactory scopeFactory, ICon
                             throw;
                         }
                     }
-
-                    consumer.Commit(message);
+                    consumer.StoreOffset(message);
                 }
+                consumer.Close();
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
