@@ -2,6 +2,10 @@
 
 A .NET 10 / C# 14 URL-shortening system composed of independently deployable services and an Aspire AppHost.
 
+![Short URL Creation](Assets/Creation.png)
+![Short URL Details](Assets/Details.png)
+![Short URLs List](Assets/List.png)
+
 ## Architecture
 
 - **Web** — Blazor Web App using Interactive Auto rendering, ASP.NET Core Identity, email confirmation, and cookie authentication.
@@ -18,6 +22,9 @@ The Management service allocates sequential IDs starting at zero. Those IDs are 
 ## Run locally
 
 Requirements: .NET 10 SDK, Aspire CLI, and Docker with its container engine running.
+
+> [!WARNING]
+> Ensure that your container runtime is running before starting URL-Shortener.
 
 From the repository root:
 
