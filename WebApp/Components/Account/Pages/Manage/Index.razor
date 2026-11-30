@@ -1,18 +1,13 @@
 ﻿@page "/Account/Manage"
-
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Identity
 @using URLShortener.WebApp.Data
-
 @inject UserManager<ApplicationUser> UserManager
 @inject SignInManager<ApplicationUser> SignInManager
 @inject IdentityRedirectManager RedirectManager
-
 <PageTitle>Profile</PageTitle>
-
 <h3>Profile</h3>
 <StatusMessage />
-
 <div class="row">
     <div class="col-xl-6">
         <EditForm Model="Input" FormName="profile" OnValidSubmit="OnValidSubmitAsync" method="post">
@@ -31,35 +26,27 @@
         </EditForm>
     </div>
 </div>
-
 @code {
     private ApplicationUser? user;
     private string? username;
     private string? phoneNumber;
-
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = default!;
-
     [SupplyParameterFromForm]
     private InputModel Input { get; set; } = default!;
-
     protected override async Task OnInitializedAsync()
     {
         Input ??= new();
-
         user = await UserManager.GetUserAsync(HttpContext.User);
         if (user is null)
         {
             RedirectManager.RedirectToInvalidUser(UserManager, HttpContext);
             return;
         }
-
         username = await UserManager.GetUserNameAsync(user);
         phoneNumber = await UserManager.GetPhoneNumberAsync(user);
-
         Input.PhoneNumber ??= phoneNumber;
     }
-
     private async Task OnValidSubmitAsync()
     {
         if (user is null)
@@ -67,7 +54,6 @@
             RedirectManager.RedirectToInvalidUser(UserManager, HttpContext);
             return;
         }
-
         if (Input.PhoneNumber != phoneNumber)
         {
             var setPhoneResult = await UserManager.SetPhoneNumberAsync(user, Input.PhoneNumber);
@@ -77,11 +63,9 @@
                 return;
             }
         }
-
         await SignInManager.RefreshSignInAsync(user);
         RedirectManager.RedirectToCurrentPageWithStatus("Your profile has been updated", HttpContext);
     }
-
     private sealed class InputModel
     {
         [Phone]

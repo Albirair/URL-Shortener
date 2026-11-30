@@ -1,13 +1,10 @@
 ﻿@page "/Account/Manage/RenamePasskey/{Id}"
-
 @using URLShortener.WebApp.Data
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Identity
 @using System.Buffers.Text
-
 @inject UserManager<ApplicationUser> UserManager
 @inject IdentityRedirectManager RedirectManager
-
 <EditForm Model="Input" OnValidSubmit="Rename" FormName="rename-passkey" method="post">
     <DataAnnotationsValidator />
     @if (passkey?.Name is { } name)
@@ -29,31 +26,24 @@
         <button type="submit" class="w-100 btn btn-lg btn-primary">Continue</button>
     </div>
 </EditForm>
-
 @code {
     private ApplicationUser? user;
     private UserPasskeyInfo? passkey;
-
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = default!;
-
     [Parameter]
     public string? Id { get; set; }
-
     [SupplyParameterFromForm]
     private InputModel Input { get; set; } = default!;
-
     protected override async Task OnInitializedAsync()
     {
         Input ??= new();
-
         user = (await UserManager.GetUserAsync(HttpContext.User))!;
         if (user is null)
         {
             RedirectManager.RedirectToInvalidUser(UserManager, HttpContext);
             return;
         }
-
         byte[] credentialId;
         try
         {
@@ -64,7 +54,6 @@
             RedirectManager.RedirectToWithStatus("Account/Manage/Passkeys", "Error: The specified passkey ID had an invalid format.", HttpContext);
             return;
         }
-
         passkey = await UserManager.GetPasskeyAsync(user, credentialId);
         if (passkey is null)
         {
@@ -72,7 +61,6 @@
             return;
         }
     }
-
     private async Task Rename()
     {
         passkey!.Name = Input.Name;
@@ -82,10 +70,8 @@
             RedirectManager.RedirectToWithStatus("Account/Manage/Passkeys", "Error: The passkey could not be updated.", HttpContext);
             return;
         }
-
         RedirectManager.RedirectToWithStatus("Account/Manage/Passkeys", "Passkey updated successfully.", HttpContext);
     }
-
     private sealed class InputModel
     {
         [Required]

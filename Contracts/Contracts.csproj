@@ -1,9 +1,9 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <IsPackable>true</IsPackable>
-    <Description>Shared DTOs and integration event contracts for URL Shortener.</Description>
-  </PropertyGroup>
-  <ItemGroup>
-    <InternalsVisibleTo Include="Contracts.Tests" />
-  </ItemGroup>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<IsPackable>true</IsPackable>
+		<Description>Shared DTOs and integration event contracts for URL Shortener.</Description>
+	</PropertyGroup>
+	<ItemGroup>
+		<InternalsVisibleTo Include="Contracts.Tests" />
+	</ItemGroup>
 </Project>

@@ -1,8 +1,6 @@
 ﻿@using Microsoft.AspNetCore.Identity
 @using URLShortener.WebApp.Data
-
 @inject SignInManager<ApplicationUser> SignInManager
-
 <ul class="nav nav-pills flex-column">
     <li class="nav-item">
         <NavLink class="nav-link" href="Account/Manage" Match="NavLinkMatch.All">Profile</NavLink>
@@ -29,10 +27,8 @@
         <NavLink class="nav-link" href="Account/Manage/PersonalData">Personal data</NavLink>
     </li>
 </ul>
-
 @code {
     private bool hasExternalLogins;
-
     protected override async Task OnInitializedAsync()
     {
         hasExternalLogins = (await SignInManager.GetExternalAuthenticationSchemesAsync()).Any();

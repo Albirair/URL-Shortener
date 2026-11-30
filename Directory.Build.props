@@ -1,17 +1,17 @@
 <Project>
-  <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <LangVersion>14.0</LangVersion>
-    <RootNamespace>URLShortener.$(MSBuildProjectName)</RootNamespace>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
-    <Authors>Musab Albirair</Authors>
-    <AuthorEmail>musabalbirair@gmail.com</AuthorEmail>
-    <Company>Musab Albirair</Company>
-    <PackageProjectUrl>https://github.com/Albirair/URL-Shortener</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/Albirair/URL-Shortener</RepositoryUrl>
-    <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
-    <Copyright>Copyright (c) Musab Albirair</Copyright>
-  </PropertyGroup>
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+		<LangVersion>14.0</LangVersion>
+		<RootNamespace>URLShortener.$(MSBuildProjectName)</RootNamespace>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+		<Authors>Musab Albirair</Authors>
+		<AuthorEmail>musabalbirair@gmail.com</AuthorEmail>
+		<Company>Musab Albirair</Company>
+		<PackageProjectUrl>https://github.com/Albirair/URL-Shortener</PackageProjectUrl>
+		<RepositoryUrl>https://github.com/Albirair/URL-Shortener</RepositoryUrl>
+		<PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
+		<Copyright>Copyright (c) Musab Albirair</Copyright>
+	</PropertyGroup>
 </Project>

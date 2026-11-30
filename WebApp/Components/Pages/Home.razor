@@ -1,16 +1,13 @@
-﻿@page "/"
-
+@page "/"
 <PageTitle>Home</PageTitle>
-
 <h1>URL Shortener</h1>
 <p>Create short, shareable links and review visit counts from your account.</p>
-
 <AuthorizeView>
-    <Authorized>
-        <a class="btn btn-primary" href="/urls">Manage your URLs</a>
-    </Authorized>
-    <NotAuthorized>
-        <a class="btn btn-primary me-2" href="/Account/Register">Create an account</a>
-        <a class="btn btn-outline-primary" href="/Account/Login">Sign in</a>
-    </NotAuthorized>
+	<Authorized>
+		<a class="btn btn-primary" href="/urls">Manage your URLs</a>
+	</Authorized>
+	<NotAuthorized>
+		<a class="btn btn-primary me-2" href="/Account/Register">Create an account</a>
+		<a class="btn btn-outline-primary" href="/Account/Login">Sign in</a>
+	</NotAuthorized>
 </AuthorizeView>

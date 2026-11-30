@@ -2,87 +2,74 @@
 @attribute [Authorize]
 @inject IHttpClientFactory HttpClientFactory
 @inject IdentityRedirectManager RedirectManager
-
 <PageTitle>Short URL details</PageTitle>
-
 <h1>Short URL details</h1>
 <p><a href="/urls">Back to your URLs</a></p>
-
 @if (!string.IsNullOrEmpty(errorMessage))
 {
-    <div class="alert alert-danger" role="alert">@errorMessage</div>
+	<div class="alert alert-danger" role="alert">@errorMessage</div>
 }
 else if (url is null)
 {
-    <p>Loading URL details...</p>
+	<p>Loading URL details...</p>
 }
 else
 {
-    <dl class="row">
-        <dt class="col-sm-3">Short URL</dt>
-        <dd class="col-sm-9"><a href="@url.ShortUrl" target="_blank" rel="noopener noreferrer">@url.ShortUrl</a></dd>
-        <dt class="col-sm-3">Original URL</dt>
-        <dd class="col-sm-9"><a href="@url.OriginalUrl" target="_blank" rel="noopener noreferrer">@url.OriginalUrl</a></dd>
-        <dt class="col-sm-3">Visits</dt>
-        <dd class="col-sm-9">@url.Visits</dd>
-        <dt class="col-sm-3">Created</dt>
-        <dd class="col-sm-9">@url.CreatedUtc.ToLocalTime().ToString("f")</dd>
-    </dl>
-
-    <EditForm Model="Input" method="post" FormName="delete-url" OnValidSubmit="DeleteAsync">
-        <input type="hidden" name="Input.Id" value="@Id" />
-        <button type="submit" class="btn btn-danger">Delete shortened URL</button>
-    </EditForm>
+	<dl class="row">
+		<dt class="col-sm-3">Short URL</dt>
+		<dd class="col-sm-9"><a href="@url.ShortUrl" target="_blank" rel="noopener noreferrer">@url.ShortUrl</a></dd>
+		<dt class="col-sm-3">Original URL</dt>
+		<dd class="col-sm-9"><a href="@url.OriginalUrl" target="_blank" rel="noopener noreferrer">@url.OriginalUrl</a></dd>
+		<dt class="col-sm-3">Visits</dt>
+		<dd class="col-sm-9">@url.Visits</dd>
+		<dt class="col-sm-3">Created</dt>
+		<dd class="col-sm-9">@url.CreatedUtc.ToLocalTime().ToString("f")</dd>
+	</dl>
+	<EditForm Model="Input" method="post" FormName="delete-url" OnValidSubmit="DeleteAsync">
+		<input type="hidden" name="Input.Id" value="@Id" />
+		<button type="submit" class="btn btn-danger">Delete shortened URL</button>
+	</EditForm>
 }
-
-@code {
-    private UrlDetailsResponse? url;
-    private string? errorMessage;
-
-    [Parameter]
-    public long Id { get; set; }
-
-    [SupplyParameterFromForm]
-    private DeleteModel Input { get; set; } = default!;
-
-    protected override void OnInitialized() => Input ??= new DeleteModel();
-
-    protected override async Task OnInitializedAsync()
-    {
-        using var client = HttpClientFactory.CreateClient("gateway");
-        using var response = await client.GetAsync($"/api/urls/{Id}");
-        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
-        {
-            RedirectManager.RedirectTo("/Account/Login?returnUrl=%2Furls");
-            return;
-        }
-
-        if (!response.IsSuccessStatusCode)
-        {
-            errorMessage = response.StatusCode == System.Net.HttpStatusCode.NotFound
-                ? "This URL does not exist or is not owned by your account."
-                : $"Could not load URL details (HTTP {(int)response.StatusCode}).";
-            return;
-        }
-
-        url = await response.Content.ReadFromJsonAsync<UrlDetailsResponse>();
-    }
-
-    private async Task DeleteAsync()
-    {
-        using var client = HttpClientFactory.CreateClient("gateway");
-        using var response = await client.DeleteAsync($"/api/urls/{Id}");
-        if (response.IsSuccessStatusCode)
-        {
-            RedirectManager.RedirectTo("/urls");
-            return;
-        }
-
-        errorMessage = $"Could not delete the URL (HTTP {(int)response.StatusCode}).";
-    }
-
-    private sealed class DeleteModel
-    {
-        public long Id { get; set; }
-    }
+@code
+{
+	private UrlDetailsResponse? url;
+	private string? errorMessage;
+	[Parameter]
+	public long Id { get; set; }
+	[SupplyParameterFromForm]
+	private DeleteModel Input { get; set; } = default!;
+	protected override void OnInitialized() => Input ??= new DeleteModel();
+	protected override async Task OnInitializedAsync()
+	{
+		using var client = HttpClientFactory.CreateClient("gateway");
+		using var response = await client.GetAsync($"/api/urls/{Id}");
+		if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+		{
+			RedirectManager.RedirectTo("/Account/Login?returnUrl=%2Furls");
+			return;
+		}
+		if (!response.IsSuccessStatusCode)
+		{
+			errorMessage = response.StatusCode == System.Net.HttpStatusCode.NotFound
+				? "This URL does not exist or is not owned by your account."
+				: $"Could not load URL details (HTTP {(int)response.StatusCode}).";
+			return;
+		}
+		url = await response.Content.ReadFromJsonAsync<UrlDetailsResponse>();
+	}
+	private async Task DeleteAsync()
+	{
+		using var client = HttpClientFactory.CreateClient("gateway");
+		using var response = await client.DeleteAsync($"/api/urls/{Id}");
+		if (response.IsSuccessStatusCode)
+		{
+			RedirectManager.RedirectTo("/urls");
+			return;
+		}
+		errorMessage = $"Could not delete the URL (HTTP {(int)response.StatusCode}).";
+	}
+	private sealed class DeleteModel
+	{
+		public long Id { get; set; }
+	}
 }

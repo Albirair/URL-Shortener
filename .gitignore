@@ -3,7 +3,6 @@
 **/obj/
 **/out/
 **/publish/
-
 ## User-specific files
 *.user
 *.suo
@@ -12,20 +11,17 @@
 .vs/
 .vscode/*
 !.vscode/extensions.json
-
 ## Logs and temporary files
 *.log
 *.tmp
 *.temp
 *.cache
-
 ## Local data and secrets
 *.db
 *.db-shm
 *.db-wal
 secrets.json
 appsettings.Local.json
-
 ## Aspire
 .aspire/
 aspire-manifest.json
