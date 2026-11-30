@@ -15,28 +15,18 @@ internal sealed class CreatedInboxProcessor(IServiceScopeFactory scopeFactory, I
             {
                 await using var scope = scopeFactory.CreateAsyncScope();
                 var db = scope.ServiceProvider.GetRequiredService<RedirectionDbContext>();
+                await using var transaction = await db.Database.BeginTransactionAsync(stoppingToken);
                 var batch = await db.CreatedInbox.Where(item => item.ProcessedUtc == null)
-                    .OrderBy(item => item.ReceivedUtc).Take(100).ToListAsync(stoppingToken);
-                if (batch.Count > 0)
-                {
-                    await using var transaction = await db.Database.BeginTransactionAsync(stoppingToken);
-                    foreach (var createdRecord in batch)
-                    {
-                        bool wasDeleted = await db.DeletedInbox.AnyAsync(deletedRecord => deletedRecord.UrlId == createdRecord.UrlId, stoppingToken);
-                        if (!wasDeleted)
-                        {
-                            string encodedUrlId = ShortCodeCodec.Encode(createdRecord.UrlId);
-                            ShortUrlMapping? existing = await db.Mappings.SingleOrDefaultAsync(item => item.ShortCode == encodedUrlId, stoppingToken);
-                            if (existing is null)
-                            {
-                                db.Mappings.Add(new ShortUrlMapping(encodedUrlId, createdRecord.OriginalUrl));
-                            }
-                        }
-                        createdRecord.MarkProcessed(timeProvider.GetUtcNow());
-                    }
-                    await db.SaveChangesAsync(stoppingToken);
-                    await transaction.CommitAsync(stoppingToken);
-                }
+                .LeftJoin(db.DeletedInbox, created => created.UrlId,
+                deleted => deleted.UrlId, (Created, Deleted) =>
+                new { Created, DeletedId = Deleted != null ? Deleted.UrlId : (long?)null })
+                    .OrderBy(item => item.Created.ReceivedUtc).Take(100).ToListAsync(stoppingToken);
+                var toBeInserted = batch.Where(item => item.DeletedId is null)
+                .Select(item => new ShortUrlMapping(ShortCodeCodec.Encode(item.Created.UrlId), item.Created.OriginalUrl));
+                await db.Mappings.AddRangeAsync(toBeInserted, stoppingToken);
+                batch.ForEach(item => item.Created.MarkProcessed(timeProvider.GetUtcNow()));
+                await db.SaveChangesAsync(stoppingToken);
+                await transaction.CommitAsync(stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
