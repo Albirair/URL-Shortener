@@ -3,12 +3,13 @@ using Confluent.Kafka;
 using Microsoft.EntityFrameworkCore;
 using URLShortener.Contracts;
 using URLShortener.Management.Persistence;
-
 namespace URLShortener.Management.Messaging;
 
 internal sealed class VisitedInboxWorker(IServiceScopeFactory scopeFactory, IConfiguration configuration,
     ILogger<VisitedInboxWorker> logger, TimeProvider timeProvider) : BackgroundService
 {
+    private const int MaxBatchSize = 100;
+    private const int BatchTimeOut = 10;
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var options = new ConsumerConfig
@@ -18,7 +19,6 @@ internal sealed class VisitedInboxWorker(IServiceScopeFactory scopeFactory, ICon
             EnableAutoOffsetStore = false
         };
         var topic = configuration["Messaging:VisitedTopic"] ?? "urls-visited";
-
         while (!stoppingToken.IsCancellationRequested)
         {
             try
@@ -27,27 +27,60 @@ internal sealed class VisitedInboxWorker(IServiceScopeFactory scopeFactory, ICon
                 consumer.Subscribe(topic);
                 while (!stoppingToken.IsCancellationRequested)
                 {
-                    var message = consumer.Consume(stoppingToken);
-                    var integrationEvent = JsonSerializer.Deserialize<UrlVisitedEvent>(message.Message.Value)
-                        ?? throw new InvalidDataException("A visited event could not be deserialized.");
-
+                    var messages = new List<ConsumeResult<Ignore, string>>(MaxBatchSize)
+                    {
+                        consumer.Consume(stoppingToken)
+                    };
+                    while (messages.Count < MaxBatchSize)
+                    {
+                        var message = consumer.Consume(BatchTimeOut);
+                        if (message is null)
+                        {
+                            break;
+                        }
+                        messages.Add(message);
+                    }
+                    var integrationEvents = messages
+                        .Select(message => JsonSerializer.Deserialize<UrlVisitedEvent>(message.Message.Value)
+                            ?? throw new InvalidDataException("A visited event could not be deserialized."))
+                        .DistinctBy(integrationEvent => integrationEvent.EventId)
+                        .ToArray();
                     await using var scope = scopeFactory.CreateAsyncScope();
                     var db = scope.ServiceProvider.GetRequiredService<ManagementDbContext>();
-                    db.VisitedInbox.Add(new VisitedInboxRecord(
-                        integrationEvent.EventId, integrationEvent.Id, integrationEvent.VisitedUtc, timeProvider.GetUtcNow()));
-                    try
+                    var eventIds = integrationEvents.Select(integrationEvent => integrationEvent.EventId).ToArray();
+                    var existingEventIds = (await db.VisitedInbox
+                        .Where(item => eventIds.Contains(item.EventId))
+                        .Select(item => item.EventId)
+                        .ToListAsync(stoppingToken)).ToHashSet();
+                    var visitedRecords = integrationEvents
+                        .Where(integrationEvent => existingEventIds.Add(integrationEvent.EventId))
+                        .Select(integrationEvent => new VisitedInboxRecord(
+                            integrationEvent.EventId, integrationEvent.Id, integrationEvent.VisitedUtc, timeProvider.GetUtcNow()))
+                        .ToArray();
+                    db.VisitedInbox.AddRange(visitedRecords);
+                    if (visitedRecords.Length > 0)
                     {
-                        await db.SaveChangesAsync(stoppingToken);
-                    }
-                    catch (DbUpdateException)
-                    {
-                        db.ChangeTracker.Clear();
-                        if (!await db.VisitedInbox.AnyAsync(item => item.EventId == integrationEvent.EventId, stoppingToken))
+                        try
                         {
-                            throw;
+                            await db.SaveChangesAsync(stoppingToken);
+                        }
+                        catch (DbUpdateException)
+                        {
+                            db.ChangeTracker.Clear();
+                            var persistedEventIds = await db.VisitedInbox
+                                .Where(item => eventIds.Contains(item.EventId))
+                                .Select(item => item.EventId)
+                                .ToListAsync(stoppingToken);
+                            if (persistedEventIds.Count != eventIds.Length)
+                            {
+                                throw;
+                            }
                         }
                     }
-                    consumer.StoreOffset(message);
+                    foreach (var message in messages)
+                    {
+                        consumer.StoreOffset(message);
+                    }
                 }
                 consumer.Close();
             }
@@ -70,7 +103,6 @@ internal sealed class VisitedInboxWorker(IServiceScopeFactory scopeFactory, ICon
         }
     }
 }
-
 internal sealed class VisitedInboxProcessor(IServiceScopeFactory scopeFactory, IConfiguration configuration,
     ILogger<VisitedInboxProcessor> logger, TimeProvider timeProvider) : BackgroundService
 {
@@ -96,10 +128,8 @@ internal sealed class VisitedInboxProcessor(IServiceScopeFactory scopeFactory, I
                         {
                             url.RecordVisit();
                         }
-
                         item.MarkProcessed(timeProvider.GetUtcNow());
                     }
-
                     await db.SaveChangesAsync(stoppingToken);
                     await transaction.CommitAsync(stoppingToken);
                 }
@@ -112,7 +142,6 @@ internal sealed class VisitedInboxProcessor(IServiceScopeFactory scopeFactory, I
             {
                 logger.LogError(exception, "Processing the visited-event inbox failed; the worker will retry.");
             }
-
             try
             {
                 await Task.Delay(interval, stoppingToken);
