@@ -16,24 +16,18 @@ internal sealed class DeletedInboxProcessor(IServiceScopeFactory scopeFactory, I
             {
                 await using var scope = scopeFactory.CreateAsyncScope();
                 var db = scope.ServiceProvider.GetRequiredService<RedirectionDbContext>();
+                await using var transaction = await db.Database.BeginTransactionAsync(stoppingToken);
                 var batch = await db.DeletedInbox.Where(item => item.ProcessedUtc == null)
                     .OrderBy(item => item.ReceivedUtc).Take(100).ToListAsync(stoppingToken);
-                if (batch.Count > 0)
+                var toBeDeleted = batch.Select(item => ShortCodeCodec.Encode(item.UrlId));
+                await db.Mappings.Join(toBeDeleted, mapping => mapping.ShortCode,
+                deleted => deleted, (mapping, _) => mapping).ExecuteDeleteAsync(stoppingToken);
+                batch.ForEach(item => item.MarkProcessed(timeProvider.GetUtcNow()));
+                await db.SaveChangesAsync(stoppingToken);
+                await transaction.CommitAsync(stoppingToken);
+                foreach (string shortCode in toBeDeleted)
                 {
-                    await using var transaction = await db.Database.BeginTransactionAsync(stoppingToken);
-                    foreach (var deletedRecord in batch)
-                    {
-                        string encodedUrlId = ShortCodeCodec.Encode(deletedRecord.UrlId);
-                        var mapping = await db.Mappings.SingleOrDefaultAsync(item => item.ShortCode == encodedUrlId, stoppingToken);
-                        if (mapping is not null)
-                        {
-                            db.Mappings.Remove(mapping);
-                        }
-                        await cache.RemoveAsync($"mapping:{encodedUrlId}", stoppingToken);
-                        deletedRecord.MarkProcessed(timeProvider.GetUtcNow());
-                    }
-                    await db.SaveChangesAsync(stoppingToken);
-                    await transaction.CommitAsync(stoppingToken);
+                    await cache.RemoveAsync($"mapping:{shortCode}", stoppingToken);
                 }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
